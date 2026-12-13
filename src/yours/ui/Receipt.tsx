@@ -150,7 +150,7 @@ export function Receipt(props: Props) {
                 <OutcomeIcon outcome={o} view={v} />
               </span>
               <div className="min-w-0 flex-1">
-                <p className={cn('text-sm font-medium', o !== 'saved' && 'text-neutral-600')}>
+                <p className={cn('text-sm', o === 'saved' ? 'font-semibold' : 'font-medium text-neutral-600')}>
                   {v.type === 'delete' ? `Delete “${v.title}”` : v.title}
                   <span className="ml-2 text-xs font-normal text-neutral-600">
                     {/* The icon already says "saved"; the label only speaks up for anything else. */}

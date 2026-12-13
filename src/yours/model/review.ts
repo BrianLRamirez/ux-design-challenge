@@ -472,7 +472,7 @@ export function professorNote(
       ? effectiveSettings(src, d, timezone).find((s) => s.field === 'due_at')?.before
       : undefined;
     return stays
-      ? ` (written for ${src!.title}'s new due date, which stays ${stays} for now, so I'll line these up before anything goes live)`
+      ? ` (this assumes ${src!.title} moves to ${leftSettings(src!, d, timezone).find((l) => l.field === 'due_at')?.suggested}; it stays ${stays} for now, so I'll line these up before anything goes live)`
       : ` (written to match ${titleOf(h.provenance.changeId)}, which isn't changing for now, so I'll line these up before anything goes live)`;
   };
   const NOUNS: Record<string, string> = { due_at: 'due date', points_possible: 'points', submission_types: 'way to submit' };
@@ -488,19 +488,18 @@ export function professorNote(
           if (s.field === 'due_at') {
             // Still a question above: don't state it as settled here.
             const asking = v.interpretation?.field === 'due_at' && !('due_at' in (d.picks[v.id] ?? {}));
-            return `due ${s.after}${asking ? `, if that's the date you meant` : ''} (${s.before === 'No due date' ? 'it had no due date' : `it was ${s.before}`})`;
+            return `due ${s.after} (${s.before === 'No due date' ? 'it had no due date' : `it was ${s.before}`})${asking ? `, if that's the date you meant` : ''}`;
           }
           if (s.field === 'points_possible') return `worth ${s.after} (it was ${lower(s.before)})`;
           if (s.field === 'submission_types') return `students will ${lower(s.after)} (they used to ${lower(s.before)})`;
           return `${lower(s.after)} (it was ${lower(s.before)})`;
         });
       const reworded = keptHunks(v, d).length > 0;
-      const held = leftSettings(v, d, timezone).map(
-        (l) => `I've left the ${NOUNS[l.field] ?? l.label.toLowerCase()} at ${l.before} for now, rather than ${l.suggested}.`,
-      );
-      if (bits.length === 0 && !reworded && held.length === 0) continue;
+      // Something the professor asked for that isn't happening yet is a question for them, not a footnote.
+      for (const l of leftSettings(v, d, timezone))
+        questions.push(`For ${v.title}, I've kept the ${NOUNS[l.field] ?? l.label.toLowerCase()} at ${l.before} for now instead of ${l.suggested}. Should it change?`);
+      if (bits.length === 0 && !reworded) continue;
       let text = bits.length ? `${v.title}: ${listJoin(bits)}.` : `${v.title}:`;
-      if (held.length) text += ` ${held.join(' ')}`;
       if (reworded) text += ` The ${v.noun === 'Assignment' ? 'instructions' : 'prompt'} will read differently to match:`;
       paras.push(text + quoteHunks(keptHunks(v, d)));
       const i = v.interpretation;

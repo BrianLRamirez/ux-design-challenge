@@ -121,9 +121,9 @@ export function interpretations(turn: AgentTurn): Interpretation[] {
       field: 'due_at',
       quote: 'due that Wednesday',
       why: 'the Wednesday before Lab Report 1’s new date',
-      short: 'Before Lab Report 1’s new date',
+      short: 'Same week as Lab Report 1’s new date',
       shortIfStays: 'Week after Lab Report 1 is due',
-      alternatives: [{ value: weekBefore, why: 'the Wednesday of Lab Report 1’s old due week', short: 'Lab Report 1’s old due week', shortIfStays: 'Same week Lab Report 1 is due' }],
+      alternatives: [{ value: weekBefore, why: 'the Wednesday of Lab Report 1’s old due week', short: 'Same week as its old date', shortIfStays: 'Same week Lab Report 1 is due' }],
       dependsOn: assignment?.id,
     });
   }

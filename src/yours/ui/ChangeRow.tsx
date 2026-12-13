@@ -323,8 +323,9 @@ function SettingsDetail({ view, all, decisions, timezone, onKeepHunk, onPick, so
                   {rejected ? s.before : left ? (
                     <>
                       Stays as it is
-                      <span className="ml-2 text-xs">
-                        I suggested <s className="decoration-neutral-400">{asked?.after}</s>
+                      {/* Date only, on one line: the time never changes, and a wrap here would move the row. */}
+                      <span className="ml-2 text-xs whitespace-nowrap">
+                        I suggested <s className="decoration-neutral-400">{asked?.after.replace(/, \d{1,2}:\d{2}\s?[AP]M$/, '')}</s>
                       </span>
                     </>
                   ) : guess ? (
@@ -568,7 +569,7 @@ function SentenceRow({
               <p className="text-[14px] leading-6">
                 <Suggestion before={h.hunk.before} after={h.hunk.after} />
               </p>
-              <Origin h={h} reviewed={reviewed} />
+              <Origin h={h} reviewed={reviewed} stale={mismatch?.kind === 'stale'} source={followsTitle} />
             </>
           ) : (
             <>
@@ -581,20 +582,23 @@ function SentenceRow({
             </>
           )}
           {mismatch && (
-            <p className="mt-1 flex flex-wrap items-center gap-1.5 text-xs font-medium text-amber-800">
-              <AlertTriangle className="h-3.5 w-3.5" aria-hidden />
-              {mismatch.kind === 'stale'
-                ? `${staleWhy ?? 'The change this goes with isn’t happening'}, so this would be wrong.`
-                : `${followsTitle ?? 'The change this goes with'} is changing, so this would be out of date.`}
-              {!rejected && (
-                <button
-                  type="button"
-                  onClick={() => onKeep(mismatch.kind === 'missing')}
-                  className="underline underline-offset-2 hover:text-amber-950"
-                >
-                  {mismatch.kind === 'stale' ? 'Leave this sentence as is' : 'Update this sentence too'}
-                </button>
-              )}
+            <p className="mt-1 flex items-start gap-1.5 text-xs leading-5 font-medium text-amber-800">
+              <AlertTriangle className="mt-[3px] h-3.5 w-3.5 flex-shrink-0" aria-hidden />
+              {/* Text and its fix wrap together, so a second line starts under the text, not the icon. */}
+              <span>
+                {mismatch.kind === 'stale'
+                  ? `${staleWhy ?? 'The change this goes with isn’t happening'}, so this would be wrong.`
+                  : `${followsTitle ?? 'The change this goes with'} is changing, so this would be out of date.`}{' '}
+                {!rejected && (
+                  <button
+                    type="button"
+                    onClick={() => onKeep(mismatch.kind === 'missing')}
+                    className="underline underline-offset-2 hover:text-amber-950"
+                  >
+                    {mismatch.kind === 'stale' ? 'Leave this sentence as is' : 'Update this sentence too'}
+                  </button>
+                )}
+              </span>
             </p>
           )}
         </div>
@@ -614,7 +618,7 @@ function SentenceRow({
   );
 }
 
-function Origin({ h, reviewed }: { h: HunkView; reviewed: boolean }) {
+function Origin({ h, reviewed, stale, source }: { h: HunkView; reviewed: boolean; stale?: boolean; source?: string }) {
   const p = h.provenance;
   if (p.kind === 'asked')
     return (
@@ -627,7 +631,8 @@ function Origin({ h, reviewed }: { h: HunkView; reviewed: boolean }) {
     return (
       <p className="mt-1 flex items-start gap-1.5 text-xs leading-5 text-neutral-600">
         <Link2 className="mt-[3px] h-3.5 w-3.5 flex-shrink-0" aria-hidden />
-        Follows your request · {p.short}
+        {/* Out of step, "matches" would contradict the warning below: say what it was written for. */}
+        {stale ? `Follows my suggestion for ${source ?? 'another change'}` : `Follows your request · ${p.short}`}
       </p>
     );
   if (reviewed)
