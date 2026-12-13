@@ -124,13 +124,13 @@ function Steps({ steps }: { steps: AgentStep[] }) {
 /** The message box. Inert in this exercise. */
 function Composer() {
   return (
-    <div className="flex-shrink-0 px-6 pt-2 pb-4">
+    <div className="flex-shrink-0 px-6 pt-1 pb-3">
       {/* Chat width, not page width: a message box reads as one, and lines stay short. */}
-      <div className="mx-auto max-w-3xl rounded-2xl border bg-background px-4 pt-3 pb-2 shadow-[0_1px_2px_rgb(0_0_0/0.04),0_4px_16px_rgb(0_0_0/0.04)]">
+      <div className="mx-auto max-w-3xl rounded-2xl border bg-background px-4 pt-2.5 pb-2 shadow-[0_1px_2px_rgb(0_0_0/0.04),0_4px_16px_rgb(0_0_0/0.04)]">
         <p className="px-0.5 text-sm text-muted-foreground">
           Ask Bevel or describe what you need. Type @ to reference items.
         </p>
-        <div className="mt-3 flex items-center justify-between">
+        <div className="mt-2 flex items-center justify-between">
           <div className="flex items-center gap-4 text-xs">
             <span className="inline-flex items-center gap-1.5">
               <Library className="h-3.5 w-3.5" aria-hidden />

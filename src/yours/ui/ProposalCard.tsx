@@ -1,7 +1,7 @@
-import { type IconType, StateApproved, StateDeleting, StateHeld, StateLeft, StateOpen, Trash2 } from './icons';
+import { type IconType, StateApproved, StateDeleting, StateHeld, StateLeft, StateOpen } from './icons';
 import { cn } from '@/lib/cn';
-import { plural, timezoneName } from '../model/format';
-import { type ChangeView, type Choice, type Decisions, leavesNothing, listJoin, mismatchesFor, notMoving, professorNote, saveLabel, tally } from '../model/review';
+import { timezoneName } from '../model/format';
+import { type ChangeView, type Choice, type Decisions, leavesNothing, mismatchesFor, notMoving, professorNote, saveLabel, tally } from '../model/review';
 import { changedPhrase } from '../model/textDiff';
 import { ChangeRow } from './ChangeRow';
 import { BevelCard, BevelMark, CopyButton } from './parts';
@@ -47,9 +47,9 @@ export function ProposalCard(p: Props) {
   return (
     <BevelCard>
       <header className="flex flex-wrap items-center justify-between gap-3 border-b px-4 py-3">
-        <div className="flex items-center gap-3">
-          {/* Same 32px slot as the row icons, so every title starts on one line. */}
-          <span className="flex h-8 w-8 flex-shrink-0 items-center justify-center">
+        <div className="flex items-start gap-3">
+          {/* Same 32px column as the row icons, sitting on the title line, as in the record. */}
+          <span className="flex h-5 w-8 flex-shrink-0 items-center justify-center">
             <BevelMark className="h-5 w-5 text-primary-700" />
           </span>
           <div>
@@ -57,19 +57,8 @@ export function ProposalCard(p: Props) {
               {editing ? 'Adjusting what you saved' : p.leftover ? (t.undecided === 0 ? 'Ready to save' : 'Still waiting on you') : p.title}
             </h3>
             <p className="text-xs text-muted-foreground">
-              {p.revising.length > 0 ? (
-                <>
-                  {editing || t.undecided === 0 ? '' : `${plural(t.undecided, 'change')} still to decide. `}
-                  {editing ? 'What you saved stands until you save again.' : `Your saved ${listJoin(p.views.filter((v) => p.revising.includes(v.id)).map((v) => v.title))} stands until you save again.`}{' '}
-                  <button type="button" onClick={p.onCancelRevising} className="bv-press font-medium text-primary-700 underline underline-offset-2 hover:text-primary-900">
-                    Cancel and keep it as saved
-                  </button>
-                </>
-              ) : p.leftover
-                ? t.undecided > 0
-                  ? `${plural(t.undecided, 'change')} waiting on you.`
-                  : 'You’ve decided these. Save when you’re ready.'
-                : `${courseCode} · times in ${timezoneName(p.timezone).replace(/ time$/, '')}`}
+              {/* Adjusting has its own note and Cancel in the row itself. */}
+              {editing ? 'What you saved stands until you save again' : `${courseCode} · times in ${timezoneName(p.timezone).replace(/ time$/, '')}`}
             </p>
           </div>
         </div>
@@ -99,7 +88,11 @@ export function ProposalCard(p: Props) {
       <footer className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t px-4 py-3">
         <div className="min-w-0 flex-1 basis-96 text-xs leading-5 text-neutral-600">
           {/* One line: the only thing Save needs explaining is where it goes. */}
-          {!p.leftover && <p>Saves in Bevel. Students see nothing until you send {courseCode} to Canvas.</p>}
+          {!canFinish ? (
+            <p id="bv-save-hint">Decide on one first.</p>
+          ) : (
+            !p.leftover && <p>Saves in Bevel. Students see nothing until you send {courseCode} to Canvas.</p>
+          )}
           {savedOff.map((m) => (
             <p key={m.hunk.hunk.id} className="font-medium text-amber-800">
               {m.kind === 'stale'
@@ -137,39 +130,27 @@ export function ProposalCard(p: Props) {
             label="Note for the professor"
             className="mx-0 h-8 px-3"
           />
-          {t.undecided > 0 && (
+          {/* Kept in place (invisible) once nothing is undecided, so Save never slides. */}
           <button
               type="button"
               onClick={p.onDismiss}
-              className="bv-press h-8 rounded-lg px-3 text-xs text-neutral-600 hover:bg-muted hover:text-foreground"
+              disabled={t.undecided === 0}
+              className={cn('bv-press h-8 rounded-lg px-3 text-xs text-neutral-600 hover:bg-muted hover:text-foreground', t.undecided === 0 && 'invisible')}
             >
               {t.undecided < p.views.length ? 'Dismiss the rest' : 'Dismiss'}
             </button>
-          )}
-          {/* Save stays in place when there's nothing to save yet, so the footer doesn't jump. */}
-          {!canFinish && (
-            <span id="bv-save-hint" className="sr-only">
-              {p.views.length === 1 && p.views[0].type === 'delete'
-                ? 'Choose Delete or Don’t delete first'
-                : p.views.length === 1
-                  ? `Approve or reject ${p.views[0].title} first`
-                  : 'Decide on a change first'}
-            </span>
-          )}
           <button
             type="button"
             onClick={p.onSave}
             disabled={!canFinish}
             aria-describedby={canFinish ? undefined : 'bv-save-hint'}
-            title={canFinish ? undefined : 'Decide on a change first'}
             className={cn(
-              'bv-press inline-flex h-8 items-center gap-1.5 rounded-lg px-3.5 text-xs font-semibold disabled:cursor-not-allowed disabled:bg-neutral-100 disabled:text-neutral-500',
+              'bv-press inline-flex h-8 min-w-[8rem] items-center justify-center gap-1.5 rounded-lg px-3.5 text-xs font-semibold disabled:cursor-not-allowed disabled:bg-neutral-100 disabled:text-neutral-500',
               t.edits > 0 || t.deletes > 0 || !canFinish
                 ? 'bg-primary-700 text-white hover:bg-primary-800'
                 : 'bg-neutral-800 text-white hover:bg-neutral-900',
             )}
           >
-            {t.deletes > 0 && <Trash2 className="h-3.5 w-3.5 text-red-200" aria-hidden />}
             {canFinish ? saveLabel(t) : 'Save'}
           </button>
         </div>

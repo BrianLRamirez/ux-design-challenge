@@ -1,4 +1,4 @@
-import { Check, Clock, Copy, HelpCircle, X } from './icons';
+import { Check, Clock, Copy, HelpCircle, Trash2, X } from './icons';
 import { type KeyboardEvent, type ReactNode, useState } from 'react';
 import { cn } from '@/lib/cn';
 import type { Choice } from '../model/review';
@@ -48,7 +48,7 @@ export function DecisionControl({
   title: string;
 }) {
   const options: { id: Choice; label: string; Icon: typeof Check }[] = [
-    { id: 'approve', label: labels.approve, Icon: Check },
+    { id: 'approve', label: labels.approve, Icon: danger ? Trash2 : Check },
     { id: undefined, label: 'Not yet', Icon: Clock },
     { id: 'reject', label: labels.reject, Icon: X },
   ];
@@ -72,7 +72,7 @@ export function DecisionControl({
       aria-label={`Decision for ${title}`}
       onKeyDown={move}
       // One width for every row's control, so the columns line up and nothing shifts.
-      className="inline-flex w-[17rem] rounded-lg border bg-muted/60 p-[3px]"
+      className="grid w-[19rem] grid-cols-[1fr_5.25rem_1fr] rounded-lg border bg-muted/60 p-[3px]"
     >
       {options.map((o, i) => {
         const on = value === o.id && (o.id !== undefined || held);
@@ -87,7 +87,7 @@ export function DecisionControl({
             // Adjusting a saved change: "Not yet" means nothing, but its slot stays so nothing shifts.
             disabled={noHold && o.id === undefined}
             className={cn(
-              'bv-press inline-flex h-6 flex-auto items-center justify-center gap-1 rounded px-2.5 text-xs font-medium whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary-500',
+              'bv-press inline-flex h-6 items-center justify-center gap-1 rounded px-2 text-xs font-medium whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary-500',
               // Hover previews the chosen chip, in the color that choice would take; pressing
               // settles it (scale 0.97 from bv-press). No grey pressed state.
               !on && 'text-neutral-600 hover:bg-white/70 hover:text-neutral-900 disabled:pointer-events-none disabled:opacity-40',
@@ -119,6 +119,12 @@ const NOTE_TONES = {
   amber: 'border-amber-200 bg-amber-50 text-amber-950 [&_svg]:text-amber-600',
   red: 'border-red-200 bg-red-50 text-red-950 [&_svg]:text-red-600',
 };
+/** The same tones drawn as an inset ring, so a note's text sits 12px in, like the panels. */
+const NOTE_RINGS = {
+  slate: 'ring-border bg-white text-neutral-800 [&_svg]:text-neutral-500',
+  amber: 'ring-amber-200 bg-amber-50 text-amber-950 [&_svg]:text-amber-600',
+  red: 'ring-red-200 bg-red-50 text-red-950 [&_svg]:text-red-600',
+};
 
 export function Note({
   tone,
@@ -134,7 +140,7 @@ export function Note({
   className?: string;
 }) {
   return (
-    <div className={cn('rounded-xl border px-3 py-2.5 text-xs leading-snug', NOTE_TONES[tone], className)}>
+    <div className={cn('rounded-xl px-3 py-2.5 text-xs leading-4 ring-1 ring-inset', NOTE_RINGS[tone], className)}>
       <p className="flex items-center gap-1.5 font-medium">
         <Icon className="h-3.5 w-3.5 flex-shrink-0" aria-hidden />
         {label}
@@ -154,11 +160,11 @@ export function Flag({ tone, children, onClick }: { tone: keyof typeof NOTE_TONE
       onClick={onClick}
       className={cn(
         onClick && 'bv-press cursor-pointer hover:border-amber-400',
-        'inline-flex items-center gap-1 text-xs',
+        'inline-flex h-6 items-center gap-1 text-xs',
         // Facts are plain text; only what needs a decision from you gets a pill.
         tone === 'slate' && 'text-neutral-600 [&_svg]:text-neutral-500',
         tone === 'red' && 'font-medium text-red-700 [&_svg]:text-red-600',
-        tone === 'amber' && cn('h-6 rounded-xl border px-2 font-medium', NOTE_TONES.amber),
+        tone === 'amber' && cn('rounded-xl border px-2 font-medium', NOTE_TONES.amber),
       )}
     >
       {children}
@@ -212,7 +218,7 @@ export function KeepToggle({
   undecided?: boolean;
 }) {
   return (
-    <div className={cn('inline-flex rounded-lg border bg-muted/60 p-[3px] text-xs font-medium whitespace-nowrap', undecided && 'border-amber-300 ring-2 ring-amber-100')}>
+    <div className={cn('grid w-[9.5rem] grid-cols-2 rounded-lg border bg-muted/60 p-[3px] text-xs font-medium whitespace-nowrap', undecided && 'border-amber-300 ring-2 ring-amber-100')}>
       {[
         { on: true, label: labels[0] },
         { on: false, label: labels[1] },
@@ -254,7 +260,13 @@ export function CopyButton({ text, label, className }: { text: string; label: st
       className={cn(GHOST, 'text-muted-foreground hover:text-foreground', className)}
     >
       {done ? <Check className="h-3.5 w-3.5 text-primary-600" aria-hidden /> : <Copy className="h-3.5 w-3.5" aria-hidden />}
-      {done ? 'Copied' : label}
+      {/* Both labels share one cell, so "Copied" doesn't change the button's width. */}
+      <span className="grid">
+        <span className={cn('col-start-1 row-start-1', done && 'invisible')}>{label}</span>
+        <span className={cn('col-start-1 row-start-1', !done && 'invisible')} aria-live="polite">
+          {done ? 'Copied' : ''}
+        </span>
+      </span>
     </button>
   );
 }

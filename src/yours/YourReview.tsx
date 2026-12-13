@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { turn } from '@/data/turn';
 import { AgentFrame } from '@/frame/AgentFrame';
 import './motion.css';
@@ -214,9 +214,28 @@ export function YourReview() {
     );
   };
 
+  // The chat opens scrolled to the bottom, which can tuck the card's top edge under the bar.
+  // Once, on open: bring the whole card into view with a little air above it.
+  const cardArea = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const id = requestAnimationFrame(() => {
+      const card = cardArea.current?.firstElementChild;
+      const scroller = cardArea.current?.closest('.overflow-y-auto');
+      if (!card || !scroller) return;
+      const c = card.getBoundingClientRect();
+      const s = scroller.getBoundingClientRect();
+      // Measure where the card will rest, not where its entrance motion has it right now.
+      const t = getComputedStyle(card).transform;
+      const top = c.top - (t && t !== 'none' ? new DOMMatrix(t).m42 : 0);
+      const air = Math.max(0, Math.min(16, (s.height - c.height) / 2));
+      if (top < s.top + air) scroller.scrollTop -= s.top + air - top;
+    });
+    return () => cancelAnimationFrame(id);
+  }, []);
+
   return (
     <AgentFrame turn={turn}>
-      <div className="flex flex-col gap-3">
+      <div ref={cardArea} className="flex flex-col gap-3">
         {pending.length > 0 && (
           <ProposalCard
             title={turn.workflowTitle}

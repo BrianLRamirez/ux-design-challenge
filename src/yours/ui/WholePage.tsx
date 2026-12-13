@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { cn } from '@/lib/cn';
 import type { Decisions, PageView } from '../model/review';
 import type { DiffLine } from '../model/textDiff';
-import { Suggestion } from './parts';
+import { GHOST, Suggestion } from './parts';
 
 /**
  * The whole page, with the changes marked like suggestions so nothing taken out is missed, or
@@ -18,18 +18,18 @@ export function WholePage({ view, decisions: given }: { view: PageView; decision
       ? { ...given, undone: Object.fromEntries(view.hunks.map((h) => [h.hunk.id, true])) }
       : given;
   return (
-    <div className="overflow-hidden rounded-xl border">
+    <div>
       <button
         type="button"
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
-        className="flex w-full items-center gap-1.5 px-3 py-2 text-left text-xs font-medium text-neutral-700 hover:bg-muted/50"
+        className={cn(GHOST, 'gap-0.5 text-primary-700 hover:text-primary-900')}
       >
         {open ? 'Hide the whole page' : 'Read the whole page'}
         <ChevronDown className={cn('bv-chevron h-3.5 w-3.5', open && 'rotate-180')} aria-hidden />
       </button>
       {open && (
-        <div className="bv-reveal border-t">
+        <div className="bv-reveal mt-1 overflow-hidden rounded-xl border">
           <div className="border-b px-3 py-2">
           <div role="radiogroup" aria-label="How to show the page" className="inline-flex rounded-lg border bg-muted/60 p-[3px] text-xs">
             {[

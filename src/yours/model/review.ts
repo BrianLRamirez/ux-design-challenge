@@ -369,8 +369,8 @@ export function saveLabel(t: Tally): string {
   }
   const parts: string[] = [];
   if (edits > 0) parts.push(`Save ${plural(edits, 'change')}`);
-  if (deletes > 0) parts.push(`${edits > 0 ? 'mark' : 'Mark'} ${plural(deletes, 'module')} for deletion`);
-  return parts.join(' and ');
+  if (deletes > 0) parts.push(edits > 0 ? `delete ${deletes}` : `Mark ${plural(deletes, 'module')} for deletion`);
+  return parts.join(' · ');
 }
 
 /**

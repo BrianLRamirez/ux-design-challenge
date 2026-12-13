@@ -116,8 +116,8 @@ export function interpretations(turn: AgentTurn): Interpretation[] {
       changeId: change.id,
       field: 'due_at',
       quote: 'due that Wednesday',
-      why: 'the Wednesday before Lab Report 1’s new due date',
-      alternatives: [{ value: weekBefore, why: 'the Wednesday of Lab Report 1’s original due week' }],
+      why: 'the Wednesday before Lab Report 1’s new date',
+      alternatives: [{ value: weekBefore, why: 'the Wednesday of Lab Report 1’s old due week' }],
       dependsOn: assignment?.id,
     });
   }

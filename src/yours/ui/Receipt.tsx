@@ -135,7 +135,7 @@ export function Receipt(props: Props) {
                   : done.every((v) => p.outcomes[v.id] === 'rejected')
                     ? `You turned these down, so ${courseCode} stays as it was.`
                     : `Nothing was changed. ${courseCode} stays as it was.`}
-              {undecidedAbove > 0 && ` ${plural(undecidedAbove, 'change')} still waiting on you above.`}
+              {!anySaved && undecidedAbove > 0 && ` ${plural(undecidedAbove, 'change')} still waiting on you above.`}
               {decidedAbove > 0 && ` ${plural(decidedAbove, 'change')} decided above but not saved yet.`}
             </p>
           </div>
@@ -145,7 +145,7 @@ export function Receipt(props: Props) {
           const o = p.outcomes[v.id];
           const off = o === 'dismissed' ? [] : mismatchesFor(v, dOf(v.id), sourceOn, o === 'saved');
           return (
-            <li key={v.id} className="flex items-start gap-3 border-t px-4 py-2.5 first:border-t-0">
+            <li key={v.id} className="flex items-start gap-3 border-t px-4 py-3 first:border-t-0">
               <span className="flex h-5 w-8 flex-shrink-0 items-center justify-center">
                 <OutcomeIcon outcome={o} view={v} />
               </span>
@@ -201,7 +201,7 @@ export function Receipt(props: Props) {
               {o === 'saved' && !p.revising[v.id] && (
                 <div className="-my-1 flex flex-wrap gap-x-1 gap-y-1">
                   {v.type !== 'delete' && (
-                    <button type="button" onClick={() => p.onRevise(v.id)} className={cn(GHOST, 'mx-0 text-primary-700 hover:text-primary-900')}>
+                    <button type="button" onClick={() => p.onRevise(v.id)} className={cn(GHOST, 'mx-0 text-neutral-600 hover:text-primary-800')}>
                       <Pencil className="h-3.5 w-3.5" aria-hidden />
                       Adjust what’s saved
                     </button>

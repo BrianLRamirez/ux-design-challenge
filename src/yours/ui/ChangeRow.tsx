@@ -96,7 +96,7 @@ export function ChangeRow(props: RowProps) {
             aria-expanded={open}
             aria-controls={`${uid}-detail`}
             aria-describedby={`${uid}-summary`}
-            className="group mt-1.5 flex w-fit max-w-full items-baseline gap-x-2 rounded-sm text-left focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary-500"
+            className="group mt-1 flex w-fit max-w-full items-baseline gap-x-2 rounded-sm py-0.5 text-left"
           >
             <span
               id={`${uid}-title`}
@@ -113,7 +113,7 @@ export function ChangeRow(props: RowProps) {
           <p id={`${uid}-summary`} className={cn('text-[13px] leading-5', rejected ? 'text-muted-foreground' : 'text-neutral-700')}>
             <span>{rejected ? staysAs(view, decisions, timezone) : summarize(view, decisions, timezone)}</span>
           </p>
-          {!rejected && <RowFlags {...props} />}
+          {(!rejected || props.revising) && <RowFlags {...props} />}
         </div>
         <div className="flex-shrink-0">
           <DecisionControl
@@ -130,7 +130,7 @@ export function ChangeRow(props: RowProps) {
       </div>
 
       {open && (
-        <div id={`${uid}-detail`} className="bv-reveal pr-4 pb-4 pl-[3.75rem]">
+        <div id={`${uid}-detail`} className="bv-reveal max-w-[50rem] pr-4 pb-4 pl-[3.75rem]">
           {view.clause && <Asked clause={view.clause} />}
           {view.type === 'settings' && <SettingsDetail {...props} view={view} />}
           {view.type === 'page' && <PageDetail {...props} view={view} />}
@@ -172,7 +172,6 @@ export function ChangeRow(props: RowProps) {
 function RowFlags({ view, all, decisions, timezone, sourceOn, revising, onCancelRevising, open, onToggleOpen }: RowProps) {
   const go = open ? undefined : onToggleOpen;
   const flags: ReactNode[] = [];
-  const undecided = decisions.choice[view.id] === undefined;
   if (view.type === 'settings' && view.interpretation) {
     const picked = decisions.picks[view.id]?.[view.interpretation.field];
     flags.push(
@@ -256,22 +255,19 @@ function RowFlags({ view, all, decisions, timezone, sourceOn, revising, onCancel
         </button>
       </Flag>,
     );
-  if (flags.length === 0) return null;
+  // Open, the details say all of this; only the adjusting note (with its Cancel) stays.
+  const shown = open || decisions.choice[view.id] === 'reject' ? flags.filter((f) => (f as { key?: string }).key === 'revising') : flags;
+  if (shown.length === 0) return null;
   return (
-    <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-      {undecided && decisions.armed[view.id] && view.type !== 'delete' && needsALook(view, decisions).length > 0 && (
-        <span className="text-xs font-medium text-amber-800">
-          Answer this and I’ll approve it:
-        </span>
-      )}
-      {flags}
+    <div className="mt-1 flex flex-wrap items-center gap-1.5">
+      {shown}
     </div>
   );
 }
 
 function Asked({ clause }: { clause: string }) {
   return (
-    <figure className="mb-3 border-l-2 border-primary-300 pl-3">
+    <figure className="mb-3 border-l-2 border-primary-300 pl-2.5">
       <figcaption className="text-xs font-medium text-neutral-500">You asked</figcaption>
       <blockquote className="text-[13px] text-neutral-600 italic">“{clause}”</blockquote>
     </figure>
@@ -286,7 +282,7 @@ function SettingsDetail({ view, all, decisions, timezone, onKeepHunk, onPick, so
   const fieldFrom = (f: string) => view.change.fieldChanges.find((c) => c.field === f)?.from;
   return (
     <div className="space-y-3">
-      <table className="w-full table-fixed overflow-hidden rounded-xl text-[13px] ring-1 ring-border">
+      <table className="w-full table-fixed overflow-hidden rounded-xl text-[13px] leading-5 ring-1 ring-border">
         <thead className="text-left text-xs text-muted-foreground">
           <tr>
             <th scope="col" className="w-24 px-3 py-1.5 font-medium">Setting</th>
@@ -388,7 +384,6 @@ function Interpretation({
   if (!note) return null;
   const agentValue = view.change.fieldChanges.find((f) => f.field === note.field)?.to as string;
   const confirmed = note.field in (decisions.picks[view.id] ?? {});
-  const approved = decisions.choice[view.id] === 'approve';
   const armed = !!decisions.armed[view.id];
   const picked = (decisions.picks[view.id]?.[note.field] as string | undefined) ?? agentValue;
   const options = [{ value: agentValue, why: note.why, mine: true }, ...note.alternatives.map((a) => ({ ...a, mine: false }))];
@@ -406,8 +401,8 @@ function Interpretation({
         !confirmed
           ? `I had to guess what “${note.quote}” means`
           : picked === agentValue
-            ? `You confirmed my guess: ${formatDue(picked, timezone)}${approved ? ', approved' : ''}`
-            : `You picked ${formatDue(picked, timezone)}${approved ? ', approved' : ''}. My guess was ${formatDayLong(agentValue, timezone)}.`
+            ? 'You confirmed my guess'
+            : `You picked a different date. My guess was ${formatDayLong(agentValue, timezone)}.`
       }
     >
       <p>
@@ -423,7 +418,7 @@ function Interpretation({
         </p>
       )}
       <div
-        className="mt-2 flex flex-wrap gap-2"
+        className="mt-2 grid grid-cols-2 gap-2"
         role="radiogroup"
         aria-label="Due date for the discussion"
         onKeyDown={(e) => {
@@ -446,7 +441,7 @@ function Interpretation({
             aria-checked={confirmed && picked === o.value}
             onClick={() => onPick(note.field, o.value)}
             className={cn(
-              'bv-press rounded-lg border px-2.5 py-1.5 text-left focus-visible:outline-2 focus-visible:outline-primary-500',
+              'bv-press flex min-h-12 flex-col justify-center rounded-lg border px-2.5 py-1.5 text-left focus-visible:outline-2 focus-visible:outline-primary-500',
               confirmed && picked === o.value
                 ? 'border-neutral-300 bg-white shadow-sm ring-1 ring-neutral-300'
                 : confirmed
@@ -534,19 +529,20 @@ function SentenceRow({
 }) {
   return (
     <li className="px-3 py-2.5">
+      {/* The caption sits above, so the toggle lines up with the sentence it answers. */}
+      {h.hunk.section && <p className="text-xs text-muted-foreground">Under “{h.hunk.section}”</p>}
       <div className="flex items-start gap-3">
         <div className="min-w-0 flex-1">
-          {h.hunk.section && <p className="text-xs text-muted-foreground">Under “{h.hunk.section}”</p>}
           {kept ? (
             <>
-              <p className="text-[14px] leading-relaxed">
+              <p className="text-[14px] leading-6">
                 <Suggestion before={h.hunk.before} after={h.hunk.after} />
               </p>
               <Origin h={h} reviewed={reviewed} />
             </>
           ) : (
             <>
-              {h.hunk.before && <p className="text-[14px] leading-relaxed">{h.hunk.before}</p>}
+              {h.hunk.before && <p className="text-[14px] leading-6">{h.hunk.before}</p>}
               <p className="mt-1 text-xs text-neutral-600">
                 {rejected ? 'You rejected this change, so this ' : ''}
                 {h.hunk.before ? (rejected ? 'stays as it is. I suggested: ' : 'Stays as it is. I suggested: ') : rejected ? 'isn’t added. I suggested: ' : 'Not added. I suggested: '}
