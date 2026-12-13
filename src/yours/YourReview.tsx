@@ -5,6 +5,7 @@ import './motion.css';
 import { type Choice, type Decisions, buildViews, initialDecisions, leavesNothing, leftSettings, listJoin, openChecks, restoreChange, settingLeft, settle } from './model/review';
 import { ProposalCard } from './ui/ProposalCard';
 import { type HistoryEntry, type Outcome, Receipt } from './ui/Receipt';
+import { bringIntoView } from './ui/scroll';
 
 /**
  * The redesign: one card in the chat that reads like the person's own request, checked off.
@@ -153,10 +154,7 @@ export function YourReview() {
   const revise = (id: string) => {
     setRevising((r) => ({ ...r, [id]: decisions }));
     setOpen((s) => new Set(s).add(id));
-    window.setTimeout(() => {
-      const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      document.querySelector(`[data-change="${id}"]`)?.scrollIntoView({ block: 'start', behavior: still ? 'auto' : 'smooth' });
-    }, 60);
+    window.setTimeout(() => bringIntoView(document.querySelector(`[data-change="${id}"]`)), 60);
   };
   const cancelRevising = () => {
     setDecisions((d) => {

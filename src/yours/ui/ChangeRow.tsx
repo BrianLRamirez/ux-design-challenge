@@ -237,10 +237,13 @@ function RowFlags({ view, all, decisions, timezone, sourceOn, revising, onCancel
       </Flag>,
     );
   else if (!revising && flags.length === 0 && view.type !== 'delete' && needsALook(view).length === 0 && decisions.choice[view.id] === 'approve') {
+    // Said plainly when the change goes a little past the request, so "matches" never hides a rewording.
+    const reworded = keptHunks(view, decisions).some((h) => h.provenance.kind === 'follows');
+    const extra = view.type === 'settings' ? (view.noun === 'Assignment' ? 'reworded instructions' : 'a reworded prompt') : 'a sentence to match';
     flags.push(
       <Flag key="ready" tone="slate">
         <Check className="h-3 w-3" aria-hidden />
-        Matches your request
+        {reworded ? `Your request, plus ${extra}` : 'Matches your request'}
       </Flag>,
     );
   }
@@ -269,7 +272,7 @@ function Asked({ clause }: { clause: string }) {
   return (
     <figure className="mb-3 border-l-2 border-primary-300 pl-2.5">
       <figcaption className="text-xs font-medium text-neutral-500">You asked</figcaption>
-      <blockquote className="text-[13px] text-neutral-600 italic">“{clause}”</blockquote>
+      <blockquote className="text-[13px] leading-5 text-neutral-600 italic">“{clause}”</blockquote>
     </figure>
   );
 }
@@ -285,11 +288,11 @@ function SettingsDetail({ view, all, decisions, timezone, onKeepHunk, onPick, so
       <table className="w-full table-fixed overflow-hidden rounded-xl text-[13px] leading-5 ring-1 ring-border">
         <thead className="text-left text-xs text-muted-foreground">
           <tr>
-            <th scope="col" className="w-24 px-3 py-1.5 font-medium">Setting</th>
-            <th scope="col" className="w-40 px-3 py-1.5 font-medium">Now</th>
-            <th scope="col" className="px-3 py-1.5 font-medium">{rejected ? 'Stays' : 'After you save'}</th>
+            <th scope="col" className="w-24 px-3 py-2 font-medium">Setting</th>
+            <th scope="col" className="w-40 px-3 py-2 font-medium">Now</th>
+            <th scope="col" className="px-3 py-2 font-medium">{rejected ? 'Stays' : 'After you save'}</th>
             {!rejected && (
-              <th scope="col" className="w-44 px-3 py-1.5 text-right font-medium">
+              <th scope="col" className="w-44 px-3 py-2 text-right font-medium">
                 <span className="sr-only">Keep or leave this setting</span>
               </th>
             )}
@@ -315,7 +318,10 @@ function SettingsDetail({ view, all, decisions, timezone, onKeepHunk, onPick, so
                       </span>
                     </>
                   ) : guess ? (
-                    <span className="font-normal text-neutral-600 italic">{s.after}?</span>
+                    <>
+                      <span className="font-normal text-neutral-600">{s.after}</span>
+                      <span className="ml-2 text-xs font-normal text-amber-800">My guess</span>
+                    </>
                   ) : (
                     s.after
                   )}
@@ -386,7 +392,7 @@ function Interpretation({
   const confirmed = note.field in (decisions.picks[view.id] ?? {});
   const armed = !!decisions.armed[view.id];
   const picked = (decisions.picks[view.id]?.[note.field] as string | undefined) ?? agentValue;
-  const options = [{ value: agentValue, why: note.why, mine: true }, ...note.alternatives.map((a) => ({ ...a, mine: false }))];
+  const options = [{ value: agentValue, why: note.why, short: note.short, mine: true }, ...note.alternatives.map((a) => ({ ...a, mine: false }))];
   // My guess leans on Lab Report 1's new date. If that date isn't moving, say so.
   const base = all.find((v) => v.id === note.dependsOn);
   const baseStays =
@@ -441,7 +447,7 @@ function Interpretation({
             aria-checked={confirmed && picked === o.value}
             onClick={() => onPick(note.field, o.value)}
             className={cn(
-              'bv-press flex min-h-12 flex-col justify-center rounded-lg border px-2.5 py-1.5 text-left focus-visible:outline-2 focus-visible:outline-primary-500',
+              'bv-press flex min-h-12 flex-col justify-start rounded-lg border px-2.5 py-1.5 text-left focus-visible:outline-2 focus-visible:outline-primary-500',
               confirmed && picked === o.value
                 ? 'border-neutral-300 bg-white shadow-sm ring-1 ring-neutral-300'
                 : confirmed
@@ -454,7 +460,7 @@ function Interpretation({
               {formatDue(o.value, timezone)}
             </span>
             <span className="block text-xs text-neutral-600">
-              {o.mine ? `My guess: ${o.why}` : o.why.charAt(0).toUpperCase() + o.why.slice(1)}
+              {o.mine ? `My guess · ${o.short}` : o.short}
             </span>
           </button>
         ))}
@@ -585,29 +591,29 @@ function Origin({ h, reviewed }: { h: HunkView; reviewed: boolean }) {
   const p = h.provenance;
   if (p.kind === 'asked')
     return (
-      <p className="mt-1 flex items-center gap-1.5 text-xs text-neutral-500">
-        <CornerDownRight className="h-3.5 w-3.5" aria-hidden />
+      <p className="mt-1 flex items-start gap-1.5 text-xs leading-5 text-neutral-500">
+        <CornerDownRight className="mt-[3px] h-3.5 w-3.5 flex-shrink-0" aria-hidden />
         From your request
       </p>
     );
   if (p.kind === 'follows')
     return (
-      <p className="mt-1 flex items-center gap-1.5 text-xs text-neutral-600">
-        <Link2 className="h-3.5 w-3.5" aria-hidden />
-        Follows from your request. {p.reason}.
+      <p className="mt-1 flex items-start gap-1.5 text-xs leading-5 text-neutral-600">
+        <Link2 className="mt-[3px] h-3.5 w-3.5 flex-shrink-0" aria-hidden />
+        Follows your request · {p.short}
       </p>
     );
   if (reviewed)
     return (
-      <p className="mt-1 flex items-center gap-1.5 text-xs text-neutral-600">
-        <Sparkles className="h-3.5 w-3.5" aria-hidden />
+      <p className="mt-1 flex items-start gap-1.5 text-xs leading-5 text-neutral-600">
+        <Sparkles className="mt-[3px] h-3.5 w-3.5 flex-shrink-0" aria-hidden />
         I added this, and you chose to keep it.
       </p>
     );
   return (
-    <p className="mt-1 flex items-center gap-1.5 text-xs font-medium text-amber-800">
-      <Sparkles className="h-3.5 w-3.5" aria-hidden />
-      I added this; your request didn’t mention it. Add it, or leave the page as it was?
+    <p className="mt-1 flex items-start gap-1.5 text-xs leading-5 font-medium text-amber-800">
+      <Sparkles className="mt-[3px] h-3.5 w-3.5 flex-shrink-0" aria-hidden />
+      I added this; you didn’t ask for it. Add it, or leave the page as it was?
     </p>
   );
 }
@@ -638,13 +644,13 @@ function DeleteDetail({ view }: RowProps & { view: DeleteView }) {
           {items.map((item) => {
             const m = item.title.match(/^(.*?)(\s*\(.*\))?$/);
             return (
-              <li key={item.title} className="flex items-center gap-2 px-3 py-1.5 text-[13px]">
-                <Trash2 className="h-3.5 w-3.5 text-red-400" aria-hidden />
+              <li key={item.title} className="flex items-start gap-2 px-3 py-1.5 text-[13px] leading-5">
+                <Trash2 className="mt-[3px] h-3.5 w-3.5 flex-shrink-0 text-red-400" aria-hidden />
                 <span>
                   {m?.[1]}
                   {m?.[2] && <strong className="font-medium">{m[2]}</strong>}
                 </span>
-                <span className="ml-auto text-xs text-muted-foreground capitalize">{item.type}</span>
+                <span className="ml-auto text-xs leading-5 text-muted-foreground capitalize">{item.type}</span>
               </li>
             );
           })}
@@ -655,7 +661,7 @@ function DeleteDetail({ view }: RowProps & { view: DeleteView }) {
           <ShieldCheck className="mt-px h-3.5 w-3.5 flex-shrink-0" aria-hidden />
           <span>
             <strong className="font-medium">Your spring {view.namesakes.join(' and ')} aren’t touched.</strong> They have
-            similar names, but they’re in Week 3: Experimental Design and are the ones being updated above.
+            similar names, but they’re in Week 3: Experimental Design and are the ones being updated above.
           </span>
         </p>
       )}

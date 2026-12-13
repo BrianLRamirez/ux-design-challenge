@@ -230,8 +230,8 @@ export function summarize(view: ChangeView, d: Decisions, timezone: string): str
       const parts = effectiveSettings(view, d, timezone)
         .filter((s) => !settingLeft(view, d, s.field))
         .map((s) => {
-        // A guess keeps its question mark until the person picks a date.
-        const guess = view.interpretation?.field === s.field && !(s.field in (d.picks[view.id] ?? {})) ? '?' : '';
+        // A guess stays marked as one until the person picks a date.
+        const guess = view.interpretation?.field === s.field && !(s.field in (d.picks[view.id] ?? {})) ? ' (my guess)' : '';
         if (s.field === 'due_at') return s.after === 'No due date' ? 'no due date' : `due ${s.after}${guess}`;
         if (s.field === 'submission_types') return `students ${s.after.toLowerCase()}`;
         return s.after.charAt(0).toLowerCase() + s.after.slice(1);

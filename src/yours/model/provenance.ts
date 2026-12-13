@@ -14,7 +14,7 @@ import type { Hunk } from './textDiff';
 
 export type Provenance =
   | { kind: 'asked' }
-  | { kind: 'follows'; changeId: string; reason: string }
+  | { kind: 'follows'; changeId: string; reason: string; short: string }
   | { kind: 'unasked' };
 
 const STOP = new Set(
@@ -66,14 +66,14 @@ export function hunkProvenance(hunk: Hunk, change: ProposedChange, turn: AgentTu
     if (typeof due?.to === 'string' && mentions(hunk, other.title)) {
       const day = formatMonthDay(due.to, tz);
       if (hunk.after.includes(day) && !hunk.before.includes(day)) {
-        return { kind: 'follows', changeId: other.id, reason: `I changed this to match ${other.title}’s new due date` };
+        return { kind: 'follows', changeId: other.id, reason: `I changed this to match ${other.title}’s new due date`, short: `Matches ${other.title}’s new due date` };
       }
     }
   }
   // 2. A body edit on an assignment whose submission type changes is there to match it.
   if (change.kind === 'update_assignment' || change.kind === 'update_discussion') {
     if (change.fieldChanges.some((f) => f.field === 'submission_types')) {
-      return { kind: 'follows', changeId: change.id, reason: 'I reworded this so the instructions match the new way to submit' };
+      return { kind: 'follows', changeId: change.id, reason: 'I reworded this so the instructions match the new way to submit', short: 'Reworded to match the new way to submit' };
     }
   }
   // 3. Otherwise: do the new words come from the request?
@@ -98,8 +98,10 @@ export interface Interpretation {
   /** What the person said that left room for doubt. */
   quote: string;
   /** Other reasonable readings, as raw values for the field. */
-  alternatives: { value: string; why: string }[];
+  alternatives: { value: string; why: string; short: string }[];
   why: string;
+  /** The same reason, short enough for a half-width card. */
+  short: string;
   /** The change the guess leans on: if that one doesn't go ahead, the reasoning changes. */
   dependsOn?: string;
 }
@@ -117,7 +119,8 @@ export function interpretations(turn: AgentTurn): Interpretation[] {
       field: 'due_at',
       quote: 'due that Wednesday',
       why: 'the Wednesday before Lab Report 1’s new date',
-      alternatives: [{ value: weekBefore, why: 'the Wednesday of Lab Report 1’s old due week' }],
+      short: 'Before Lab Report 1’s new date',
+      alternatives: [{ value: weekBefore, why: 'the Wednesday of Lab Report 1’s old due week', short: 'Lab Report 1’s old due week' }],
       dependsOn: assignment?.id,
     });
   }

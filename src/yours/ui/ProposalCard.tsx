@@ -5,6 +5,7 @@ import { type ChangeView, type Choice, type Decisions, leavesNothing, mismatches
 import { changedPhrase } from '../model/textDiff';
 import { ChangeRow } from './ChangeRow';
 import { BevelCard, BevelMark, CopyButton } from './parts';
+import { bringIntoView } from './scroll';
 
 interface Props {
   title: string;
@@ -145,7 +146,7 @@ export function ProposalCard(p: Props) {
             disabled={!canFinish}
             aria-describedby={canFinish ? undefined : 'bv-save-hint'}
             className={cn(
-              'bv-press inline-flex h-8 min-w-[8rem] items-center justify-center gap-1.5 rounded-lg px-3.5 text-xs font-semibold disabled:cursor-not-allowed disabled:bg-neutral-100 disabled:text-neutral-500',
+              'bv-press inline-flex h-8 w-48 items-center justify-center gap-1.5 rounded-lg px-3.5 text-xs font-semibold disabled:cursor-not-allowed disabled:bg-neutral-100 disabled:text-neutral-500',
               t.edits > 0 || t.deletes > 0 || !canFinish
                 ? 'bg-primary-700 text-white hover:bg-primary-800'
                 : 'bg-neutral-800 text-white hover:bg-neutral-900',
@@ -192,8 +193,7 @@ function Progress({
   const decided = views.filter((v) => decisions.choice[v.id] !== undefined).length;
   const jump = (id: string) => {
     if (!open.has(id)) onToggleOpen(id);
-    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    window.setTimeout(() => document.querySelector(`[data-change="${id}"]`)?.scrollIntoView({ block: 'start', behavior: still ? 'auto' : 'smooth' }), 40);
+    window.setTimeout(() => bringIntoView(document.querySelector(`[data-change="${id}"]`)), 40);
   };
   return (
     <div className="flex items-center gap-2">

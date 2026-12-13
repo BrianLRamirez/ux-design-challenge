@@ -1,10 +1,11 @@
-import { AlertTriangle, CheckCircle2, ChevronDown, CircleSlash, Download, Pencil, RotateCcw, Trash2, Undo2 } from './icons';
+import { AlertTriangle, CheckCircle2, ChevronDown, CircleSlash, Download, Pencil, Trash2, Undo2 } from './icons';
 import { cn } from '@/lib/cn';
 import { type ChangeView, type Decisions, beforeAfterText, effectiveSettings, leftSettings, mismatchesFor, notMoving, settingLeft, summarize } from '../model/review';
 import { changedPhrase } from '../model/textDiff';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { plural, timezoneName } from '../model/format';
 import { BevelCard, BevelMark, CopyButton, GHOST, Suggestion } from './parts';
+import { bringIntoView } from './scroll';
 
 export type Outcome = 'saved' | 'rejected' | 'putBack' | 'dismissed';
 export interface HistoryEntry {
@@ -100,8 +101,7 @@ export function Receipt(props: Props) {
     const h = heading.current;
     if (!p.lastSave || !h) return;
     h.focus({ preventScroll: true });
-    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    h.scrollIntoView({ block: 'start', behavior: still ? 'auto' : 'smooth' });
+    bringIntoView(h.closest('.bv-card'));
   }, [p.lastSave]);
 
   return (
@@ -177,7 +177,7 @@ export function Receipt(props: Props) {
                   </p>
                 )}
                 <RecordDetail
-                  what={v.type === 'delete' ? 'what’s deleted' : 'before and after'}
+                  what={v.type === 'delete' ? 'the module’s items' : 'before and after'}
                   label={o === 'saved' ? undefined : 'Bevel suggested, not made'}
                 >
                   <RecordBody view={v} d={dOf(v.id)} timezone={p.timezone} made={o === 'saved'} />
@@ -201,32 +201,28 @@ export function Receipt(props: Props) {
               {o === 'saved' && !p.revising[v.id] && (
                 <div className="-my-1 flex flex-wrap gap-x-1 gap-y-1">
                   {v.type !== 'delete' && (
-                    <button type="button" onClick={() => p.onRevise(v.id)} className={cn(GHOST, 'mx-0 text-neutral-600 hover:text-primary-800')}>
+                    <button type="button" onClick={() => p.onRevise(v.id)} className={cn(GHOST, 'mx-0 text-neutral-600 hover:text-foreground')}>
                       <Pencil className="h-3.5 w-3.5" aria-hidden />
-                      Adjust what’s saved
+                      Adjust
                     </button>
                   )}
                   <button type="button" onClick={() => p.onPutBack(v.id)} className={cn(GHOST, 'mx-0 text-neutral-600 hover:text-foreground')}>
                     <Undo2 className="h-3.5 w-3.5" aria-hidden />
-                    {v.type === 'delete' ? 'Keep the module after all' : 'Undo this change'}
+                    {v.type === 'delete' ? 'Keep the module' : 'Undo'}
                   </button>
                 </div>
               )}
-              {(o === 'rejected' || o === 'dismissed') && (
-                <button
-                  type="button"
-                  onClick={() => (o === 'dismissed' ? p.onBringBack(v.id) : p.onReconsider(v.id))}
-                  className={cn(GHOST, 'mx-0 text-primary-700 hover:text-primary-900')}
-                >
-                  <RotateCcw className="h-3.5 w-3.5" aria-hidden />
-                  {o === 'dismissed' ? 'Bring it back to review' : 'Reconsider it'}
-                </button>
-              )}
-              {o === 'putBack' && (
-                <button type="button" onClick={() => p.onSaveAgain(v.id)} className={cn(GHOST, 'mx-0 text-primary-700 hover:text-primary-900')}>
-                  <RotateCcw className="h-3.5 w-3.5" aria-hidden />
-                  {v.type === 'delete' ? 'Mark for deletion again' : 'Redo this change'}
-                </button>
+              {o !== 'saved' && (
+                <div className="-my-1 flex">
+                  <button
+                    type="button"
+                    onClick={() => (o === 'dismissed' ? p.onBringBack(v.id) : o === 'putBack' ? p.onSaveAgain(v.id) : p.onReconsider(v.id))}
+                    className={cn(GHOST, 'mx-0 text-neutral-600 hover:text-foreground')}
+                  >
+                    <Undo2 className="h-3.5 w-3.5" aria-hidden />
+                    {o === 'dismissed' ? 'Bring back' : o === 'rejected' ? 'Reconsider' : v.type === 'delete' ? 'Mark for deletion' : 'Redo'}
+                  </button>
+                </div>
               )}
             </li>
           );
@@ -284,7 +280,7 @@ function RecordDetail({ label, what, children }: { label?: string; what: string;
         <ChevronDown className={cn('bv-chevron h-3.5 w-3.5', open && 'rotate-180')} aria-hidden />
       </button>
       {open && (
-        <div className="bv-reveal mt-1.5 space-y-1.5 rounded-xl border bg-white px-3 py-2 text-[13px] leading-relaxed text-neutral-800">
+        <div className="bv-reveal mt-1.5 space-y-1.5 rounded-xl border bg-white px-3 py-2 text-[13px] leading-5 text-neutral-800">
           {label && <p className="text-xs font-medium text-neutral-500">{label}:</p>}
           {children}
         </div>
