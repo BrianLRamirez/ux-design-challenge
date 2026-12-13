@@ -85,5 +85,9 @@ export const LINE = {
   savesWhere: 'Saves in Bevel. Not sent to Canvas.',
   notInCanvas: 'Not in Canvas yet',
   nothingToSave: 'Nothing to save yet',
+  noneSaved: 'No changes saved',
   youAsked: 'You asked',
 } as const;
+
+/** The receipt's heading: how many changes are saved in Bevel right now. */
+export const savedN = (n: number) => `${STATUS.saved} ${n} ${n === 1 ? 'change' : 'changes'}`;

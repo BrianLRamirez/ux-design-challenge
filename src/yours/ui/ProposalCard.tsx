@@ -168,8 +168,9 @@ function standing(v: ChangeView, d: Decisions, all: ChangeView[]): Stand {
   if (c === 'approve' && guessShaky(v, all, d)) return { Icon: StateOpen, tone: 'text-amber-600', label: FLAG.outOfSync };
   if (c === 'approve' && v.type === 'delete') return { Icon: StateDeleting, tone: 'text-red-600', label: STATUS.deleting };
   if (c === 'approve' && !leavesNothing(v, d)) return { Icon: StateApproved, tone: 'text-primary-700', label: STATUS.approved };
-  // Rejected is red, matching its button. Keeping a module is the safe choice, so it stays neutral.
+  // Rejected is red and a kept module is blue, each matching its button.
   if (c === 'reject' && v.type !== 'delete') return { Icon: StateRejected, tone: 'text-red-600', label: STATUS.rejected };
+  if (c === 'reject') return { Icon: StateLeft, tone: 'text-primary-600', label: STATUS.kept };
   if (c === 'approve' || c === 'reject') return { Icon: StateLeft, tone: 'text-neutral-400', label: v.type === 'delete' ? STATUS.kept : STATUS.unchanged };
   if (d.held?.[v.id]) return { Icon: StateHeld, tone: 'text-neutral-500', label: STATUS.held };
   return { Icon: StateOpen, tone: 'text-amber-600', label: STATUS.open };

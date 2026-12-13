@@ -1,10 +1,10 @@
-import { AlertTriangle, CheckCircle2, ChevronDown, CircleSlash, Download, Pencil, StateRejected, Trash2, Undo2 } from './icons';
+import { AlertTriangle, CheckCircle2, ChevronDown, CircleSlash, Download, Pencil, StateLeft, StateRejected, Trash2, Undo2 } from './icons';
 import { cn } from '@/lib/cn';
 import { type ChangeView, type Decisions, beforeAfterText, effectiveSettings, leftSettings, mismatchesFor, settingLeft, summarize } from '../model/review';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { timezoneName } from '../model/format';
 import { BevelCard, BevelMark, CopyButton, GHOST, Suggestion } from './parts';
-import { ACTION, FLAG, LINE, STATUS, TAG, outOfSyncWith } from '../model/copy';
+import { ACTION, FLAG, LINE, STATUS, TAG, outOfSyncWith, savedN } from '../model/copy';
 import { bringIntoView, reveal } from './scroll';
 
 export type Outcome = 'saved' | 'rejected' | 'putBack' | 'dismissed';
@@ -90,7 +90,8 @@ export function Receipt(props: Props) {
     `\nHistory`,
     ...p.history.map((h) => `  ${stamp(h.at)}  ${h.text}`),
   ].join('\n');
-  const anySaved = done.some((v) => p.outcomes[v.id] === 'saved');
+  const savedCount = done.filter((v) => p.outcomes[v.id] === 'saved').length;
+  const anySaved = savedCount > 0;
   const heading = useRef<HTMLHeadingElement>(null);
   // Each save brings the receipt into view and focus, so the person sees it worked.
   useEffect(() => {
@@ -104,21 +105,18 @@ export function Receipt(props: Props) {
     <BevelCard>
       <header className="flex items-start gap-3 border-b border-primary-100 bg-primary-50 px-4 py-3">
           <span className="flex h-5 w-8 flex-shrink-0 items-center justify-center">
-            <BevelMark className="h-5 w-5 text-primary-700" />
+            {anySaved ? <CheckCircle2 className="h-5 w-5 text-primary-700" aria-hidden /> : <BevelMark className="h-5 w-5 text-primary-700" />}
           </span>
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
             <h3 ref={heading} tabIndex={-1} className="text-sm font-semibold focus:outline-none">
-              {STATUS.saved} · {time}
-              {p.updatedAt && clock(p.updatedAt) !== time && (
-                <span className="ml-0.5 font-normal text-neutral-600"> · {clock(p.updatedAt)}</span>
-              )}
-              {anySaved && <span className="ml-0.5 text-xs font-normal text-neutral-600"> · {LINE.notInCanvas}</span>}
+              {savedCount ? savedN(savedCount) : LINE.noneSaved}
             </h3>
             <RecordActions record={record} name={`${courseCode} changes ${p.savedAt.toISOString().slice(0, 10)}.txt`} />
             </div>
             <p className="text-xs text-neutral-600">
-              {courseCode} · {timezoneName(p.timezone)}
+              {p.updatedAt && clock(p.updatedAt) !== time ? clock(p.updatedAt) : time}
+              {anySaved && <> · {LINE.notInCanvas}</>} · {courseCode} · {timezoneName(p.timezone)}
             </p>
           </div>
       </header>
@@ -228,7 +226,7 @@ function OutcomeIcon({ outcome, view }: { outcome: Outcome; view: ChangeView }) 
   if (outcome === 'saved') return <CheckCircle2 className={cn(cls, 'text-primary-600')} aria-hidden />;
   if (outcome === 'dismissed') return <CircleSlash className={cn(cls, 'text-neutral-400')} aria-hidden />;
   if (outcome === 'putBack') return <Undo2 className={cn(cls, 'text-neutral-500')} aria-hidden />;
-  if (view.type === 'delete') return <CircleSlash className={cn(cls, 'text-neutral-500')} aria-hidden />;
+  if (view.type === 'delete') return <StateLeft className={cn(cls, 'text-primary-600')} aria-hidden />;
   return <StateRejected className={cn(cls, 'text-red-600')} aria-hidden />;
 }
 

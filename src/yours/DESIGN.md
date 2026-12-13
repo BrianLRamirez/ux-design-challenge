@@ -50,7 +50,8 @@ Why: more than that reads as a wall. Reviewers counted six stacked blocks on one
 ## Color
 
 **One hue family (Bevel's sky `primary-*`) for everything that's normal. One attention color, amber, only for "this needs you". Red only for deletion and Reject.**
-<!-- 2026-12-14, MZ: "reject hover is white, should be in red." Reject previews and settles in a light red; "Don't delete" stays neutral because it is the safe choice. -->
+<!-- 2026-12-14, MZ: "reject hover is white, should be in red." Reject previews and settles in a light red. -->
+<!-- 2026-12-14, MZ: "dont delete doesnt have a color." Don't delete previews and settles in light sky, the same tint Reject uses in red; its mark and record icon are sky too. -->
 Why: color should mean something. When five colors share a card, none of them stands out.
 <!-- 2026-10-27, Lumeria defense: "avoided red and green on purpose… Clay is saved for real attention." -->
 
@@ -107,7 +108,9 @@ a quote from the request). An engineer codes each state once and it covers any p
 | Tag | Requested · Related to *title* · Added by Bevel · Bevel's guess · Confirmed · Unchanged · Not applied · Not affected · Deleted with the module | On a value or a sentence, and in brackets in exported text |
 | Action | Approve · Not yet · Reject · Delete · Don't delete · Use this · Leave as is · Add it · Don't add · Update too · Leave as is too · Edit · Undo · Redo · Reopen · Cancel · Save *n* changes · Dismiss · Copy before and after · Note for the professor · Copy record · Download record · Details / Hide · Whole page | Buttons |
 | Line | Saves in Bevel. Not sent to Canvas. · Nothing to save yet · Not in Canvas yet · You asked | Footer, record header, request quote |
+| Heading | Saved *n* changes · No changes saved | Record header, with a check when anything saved; time, Canvas state and course sit under it |
 
+<!-- 2026-12-14, MZ: "once its saved, the current design shows all are saved, but ours is kinda vague". The record now leads with the count, like Current's "Applied n changes". -->
 **Templates, not prose.** Row summary: `Label: value · Label: value`; text changes: `n edits · n additions`.
 History: `Status: titles · Status: titles`. Exported text: `Title · Label: before → after [Tag]`,
 under fixed headings (To confirm, Changes, Not changing).
