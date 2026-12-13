@@ -129,7 +129,7 @@ export function DecisionControl({
 }
 
 const NOTE_TONES = {
-  slate: 'border-neutral-200 bg-neutral-50 text-neutral-800 [&_svg]:text-neutral-500',
+  slate: 'border-border bg-white text-neutral-800 [&_svg]:text-neutral-500',
   amber: 'border-amber-200 bg-amber-50 text-amber-950 [&_svg]:text-amber-600',
   red: 'border-red-200 bg-red-50 text-red-950 [&_svg]:text-red-600',
 };

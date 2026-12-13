@@ -290,7 +290,7 @@ function SettingsDetail({ view, all, decisions, timezone, onKeepHunk, onPick, so
   return (
     <div className="space-y-3">
       <table className="w-full table-fixed overflow-hidden rounded-xl text-[13px] ring-1 ring-border">
-        <thead className="bg-muted/50 text-left text-xs text-muted-foreground">
+        <thead className="text-left text-xs text-muted-foreground">
           <tr>
             <th scope="col" className="w-24 px-3 py-1.5 font-medium">Setting</th>
             <th scope="col" className="w-[30%] px-3 py-1.5 font-medium">Now</th>
@@ -492,7 +492,7 @@ function Sentences({
   return (
     <div className="overflow-hidden rounded-xl ring-1 ring-border">
       {heading && (
-        <p className="bg-muted/50 px-3 py-1.5 text-xs font-medium text-muted-foreground">{heading}</p>
+        <p className="border-b px-3 py-2 text-xs font-medium text-muted-foreground">{heading}</p>
       )}
       <ul className="divide-y bg-white">
         {view.hunks.map((h) => (

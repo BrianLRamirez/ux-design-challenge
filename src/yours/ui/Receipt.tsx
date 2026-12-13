@@ -284,7 +284,7 @@ function RecordDetail({ label, what, children }: { label?: string; what: string;
         {open ? `Hide ${what}` : `Show ${what}`}
       </button>
       {open && (
-        <div className="bv-reveal mt-1.5 space-y-1.5 rounded-xl bg-muted/50 px-3 py-2 text-[13px] leading-relaxed text-neutral-800">
+        <div className="bv-reveal mt-1.5 space-y-1.5 rounded-xl border bg-white px-3 py-2 text-[13px] leading-relaxed text-neutral-800">
           {label && <p className="text-xs font-medium text-neutral-500">{label}:</p>}
           {children}
         </div>
@@ -372,7 +372,7 @@ function RequestCheck({
     dismissed > 0 ? `${dismissed} dismissed by you` : '',
   ].filter(Boolean);
   return (
-    <p className={cn('border-b px-4 py-1.5 text-xs', partly > 0 ? 'bg-amber-50/60 text-amber-900' : 'bg-muted/50 text-neutral-700')}>
+    <p className={cn('border-b px-4 py-1.5 text-xs', partly > 0 ? 'bg-amber-50/60 text-amber-900' : 'text-neutral-700')}>
       Checked against your request. You asked for {plural(asks.length, 'thing')}: {parts.join(', ')}.
     </p>
   );
