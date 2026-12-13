@@ -1,4 +1,4 @@
-import { type IconType, StateApproved, StateDeleting, StateHeld, StateLeft, StateOpen } from './icons';
+import { type IconType, StateApproved, StateDeleting, StateHeld, StateLeft, StateOpen, StateRejected } from './icons';
 import { cn } from '@/lib/cn';
 import { timezoneName } from '../model/format';
 import { type ChangeView, type Choice, type Decisions, guessShaky, leavesNothing, mismatchesFor, professorNote, saveLabel, tally } from '../model/review';
@@ -168,7 +168,9 @@ function standing(v: ChangeView, d: Decisions, all: ChangeView[]): Stand {
   if (c === 'approve' && guessShaky(v, all, d)) return { Icon: StateOpen, tone: 'text-amber-600', label: FLAG.outOfSync };
   if (c === 'approve' && v.type === 'delete') return { Icon: StateDeleting, tone: 'text-red-600', label: STATUS.deleting };
   if (c === 'approve' && !leavesNothing(v, d)) return { Icon: StateApproved, tone: 'text-primary-700', label: STATUS.approved };
-  if (c === 'approve' || c === 'reject') return { Icon: StateLeft, tone: 'text-neutral-400', label: v.type === 'delete' ? STATUS.kept : STATUS.rejected };
+  // Rejected is red, matching its button. Keeping a module is the safe choice, so it stays neutral.
+  if (c === 'reject' && v.type !== 'delete') return { Icon: StateRejected, tone: 'text-red-600', label: STATUS.rejected };
+  if (c === 'approve' || c === 'reject') return { Icon: StateLeft, tone: 'text-neutral-400', label: v.type === 'delete' ? STATUS.kept : STATUS.unchanged };
   if (d.held?.[v.id]) return { Icon: StateHeld, tone: 'text-neutral-500', label: STATUS.held };
   return { Icon: StateOpen, tone: 'text-amber-600', label: STATUS.open };
 }

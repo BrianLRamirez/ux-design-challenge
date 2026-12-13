@@ -1,4 +1,4 @@
-import { AlertTriangle, CheckCircle2, ChevronDown, CircleSlash, Download, Pencil, Trash2, Undo2 } from './icons';
+import { AlertTriangle, CheckCircle2, ChevronDown, CircleSlash, Download, Pencil, StateRejected, Trash2, Undo2 } from './icons';
 import { cn } from '@/lib/cn';
 import { type ChangeView, type Decisions, beforeAfterText, effectiveSettings, leftSettings, mismatchesFor, settingLeft, summarize } from '../model/review';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
@@ -228,7 +228,8 @@ function OutcomeIcon({ outcome, view }: { outcome: Outcome; view: ChangeView }) 
   if (outcome === 'saved') return <CheckCircle2 className={cn(cls, 'text-primary-600')} aria-hidden />;
   if (outcome === 'dismissed') return <CircleSlash className={cn(cls, 'text-neutral-400')} aria-hidden />;
   if (outcome === 'putBack') return <Undo2 className={cn(cls, 'text-neutral-500')} aria-hidden />;
-  return <CircleSlash className={cn(cls, 'text-neutral-500')} aria-hidden />;
+  if (view.type === 'delete') return <CircleSlash className={cn(cls, 'text-neutral-500')} aria-hidden />;
+  return <StateRejected className={cn(cls, 'text-red-600')} aria-hidden />;
 }
 
 /** The before and after for one line of the receipt, on request. */

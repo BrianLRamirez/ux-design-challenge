@@ -27,6 +27,7 @@ import {
   Trash as PTrash,
   Warning,
   X as PX,
+  XCircle,
 } from '@phosphor-icons/react';
 
 /**
@@ -70,6 +71,7 @@ export const X = as(PX);
 export const StateApproved = as(PCheckCircle, 'fill');
 export const StateDeleting = as(PTrash, 'fill');
 export const StateLeft = as(MinusCircle, 'fill');
+export const StateRejected = as(XCircle, 'fill');
 export const StateHeld = as(PClock, 'fill');
 export const StateOpen = as(CircleDashed, 'bold');
 

@@ -17,6 +17,7 @@ export const STATUS = {
   undone: 'Undone',
   dismissed: 'Dismissed',
   editing: 'Editing',
+  unchanged: 'Unchanged',
 } as const;
 
 /** Row flags: the reason a change wants a look before it's opened. Amber asks, slate tells. */
