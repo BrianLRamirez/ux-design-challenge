@@ -13,32 +13,12 @@ export function BevelMark({ className }: { className?: string }) {
   );
 }
 
-const CUT = 16;
-const CHAMFER = (n: number) => `polygon(${n}px 0, 100% 0, 100% 100%, 0 100%, 0 ${n}px)`;
-
 /**
- * A card with the logo's cut corner, the bevel the company is named for. The border is a
- * 1px outer layer clipped to the same shape, so the cut edge has a border too.
+ * The card a proposal or record sits in: level 1 of the container scale (16px corners, one
+ * neutral border, flat). The Bevel mark in its header is the brand; the card itself stays plain.
  */
-export function BevelCard({
-  children,
-  className,
-}: {
-  children: ReactNode;
-  className?: string;
-}) {
-  return (
-    <div className={cn('bv-enter relative', className)}>
-      <div
-        className={cn('rounded-2xl p-px', 'bg-neutral-300')}
-        style={{ clipPath: CHAMFER(CUT) }}
-      >
-        <div className="overflow-hidden rounded-2xl bg-card" style={{ clipPath: CHAMFER(CUT - 0.6) }}>
-          {children}
-        </div>
-      </div>
-    </div>
-  );
+export function BevelCard({ children, className }: { children: ReactNode; className?: string }) {
+  return <div className={cn('bv-enter overflow-hidden rounded-2xl border border-neutral-300 bg-card', className)}>{children}</div>;
 }
 
 /**
@@ -106,9 +86,13 @@ export function DecisionControl({
             onClick={() => onChange(o.id)}
             className={cn(
               'bv-press inline-flex h-6 flex-auto items-center justify-center gap-1 rounded px-2.5 text-xs font-medium whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary-500',
-              !on && 'text-neutral-600 hover:text-foreground',
+              // Hover previews the chosen chip, in the color that choice would take; pressing
+              // settles it (scale 0.97 from bv-press). No grey pressed state.
+              !on && 'text-neutral-600 hover:bg-white hover:text-neutral-900 hover:shadow-sm hover:ring-1 hover:ring-neutral-200',
+              !on && o.id === 'approve' && !danger && 'hover:bg-primary-50 hover:text-primary-800 hover:ring-primary-200',
+              !on && o.id === 'approve' && danger && 'hover:bg-red-50 hover:text-red-700 hover:ring-red-200',
               !on && o.id === 'approve' && waiting > 0 && 'bg-primary-50 text-primary-800 ring-1 ring-primary-200',
-              on && o.id === 'approve' && (danger ? 'bg-red-600 text-white shadow-sm' : 'bg-primary-700 text-white shadow-sm'),
+              on && o.id === 'approve' && (danger ? 'bg-red-600 text-white shadow-sm hover:bg-red-700' : 'bg-primary-700 text-white shadow-sm hover:bg-primary-800'),
               on && o.id === undefined && 'bg-white text-neutral-900 shadow-sm ring-1 ring-neutral-300',
               on && o.id === 'reject' && 'bg-white text-neutral-900 shadow-sm ring-1 ring-neutral-300',
             )}
@@ -241,7 +225,7 @@ export function KeepToggle({
             'bv-press rounded px-2 py-0.5 disabled:opacity-50',
             !undecided && kept === o.on
               ? 'bg-white font-medium text-neutral-900 shadow-sm ring-1 ring-neutral-300'
-              : 'text-neutral-500 hover:text-foreground',
+              : 'text-neutral-500 hover:bg-white hover:text-neutral-900 hover:shadow-sm hover:ring-1 hover:ring-neutral-200',
           )}
         >
           {o.label}

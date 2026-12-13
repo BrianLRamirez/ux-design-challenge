@@ -43,7 +43,7 @@ export function WholePage({ view, decisions: given }: { view: PageView; decision
                 onClick={() => setClean(o.on)}
                 className={cn(
                   'bv-press rounded px-2 py-0.5',
-                  clean === o.on ? 'bg-white font-medium text-neutral-900 shadow-sm ring-1 ring-border' : 'text-neutral-600 hover:text-foreground',
+                  clean === o.on ? 'bg-white font-medium text-neutral-900 shadow-sm ring-1 ring-border' : 'text-neutral-600 hover:bg-white hover:text-neutral-900 hover:shadow-sm hover:ring-1 hover:ring-neutral-200',
                 )}
               >
                 {o.label}
