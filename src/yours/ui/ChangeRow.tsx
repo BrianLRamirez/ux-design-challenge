@@ -244,7 +244,7 @@ function RowFlags({ view, all, decisions, timezone, sourceOn, revising, onCancel
     flags.push(
       <Flag key="ready" tone="slate">
         <Check className="h-3 w-3" aria-hidden />
-        {follows ? `What you asked, with the ${what} reworded to match, so I’ve approved it.` : 'What you asked, so I’ve approved it.'} Nothing is saved until you press Save.
+        {follows ? `Matches your request, with the ${what} reworded to match` : 'Matches your request'}
       </Flag>,
     );
   }
@@ -262,9 +262,9 @@ function RowFlags({ view, all, decisions, timezone, sourceOn, revising, onCancel
   if (flags.length === 0) return null;
   return (
     <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-      {undecided && view.type !== 'delete' && needsALook(view, decisions).length > 0 && (
+      {undecided && decisions.armed[view.id] && view.type !== 'delete' && needsALook(view, decisions).length > 0 && (
         <span className="text-xs font-medium text-amber-800">
-          {decisions.armed[view.id] ? 'Answer this and I’ll approve it:' : 'Waiting on you:'}
+          Answer this and I’ll approve it:
         </span>
       )}
       {flags}

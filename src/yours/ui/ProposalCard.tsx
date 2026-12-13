@@ -1,7 +1,7 @@
 import { type IconType, StateApproved, StateDeleting, StateHeld, StateLeft, StateOpen, Trash2 } from './icons';
 import { cn } from '@/lib/cn';
 import { plural, timezoneName } from '../model/format';
-import { type ChangeView, type Choice, type Decisions, initialDecisions, leavesNothing, listJoin, mismatchesFor, needsALook, notMoving, professorNote, saveLabel, tally } from '../model/review';
+import { type ChangeView, type Choice, type Decisions, leavesNothing, listJoin, mismatchesFor, notMoving, professorNote, saveLabel, tally } from '../model/review';
 import { changedPhrase } from '../model/textDiff';
 import { ChangeRow } from './ChangeRow';
 import { BevelCard, BevelMark, CopyButton } from './parts';
@@ -43,9 +43,6 @@ export function ProposalCard(p: Props) {
       mismatchesFor(v, p.decisions, p.sourceOn, p.decisions.choice[v.id] === 'approve').map((m) => ({ ...m, view: v })),
     );
   const savedOff = p.saved.flatMap((v) => mismatchesFor(v, p.decisions, p.sourceOn, true).map((m) => ({ ...m, view: v })));
-  // Bevel's first read holds until the person decides something; then the line counts what's left.
-  const start = initialDecisions(p.views).choice;
-  const fresh = p.views.every((v) => p.decisions.choice[v.id] === start[v.id]);
   const canFinish = t.edits + t.deletes + t.skipped + t.kept > 0;
   return (
     <BevelCard>
@@ -69,7 +66,7 @@ export function ProposalCard(p: Props) {
                 ? t.undecided > 0
                   ? `${plural(t.undecided, 'change')} waiting on you.`
                   : 'You’ve decided these. Save when you’re ready.'
-                : `${courseCode} · ${fresh && t.undecided > 0 ? readyLine(p.views) : `times in ${timezoneName(p.timezone).replace(/ time$/, '')}`}`}
+                : `${courseCode} · times in ${timezoneName(p.timezone).replace(/ time$/, '')}`}
             </p>
           </div>
         </div>
@@ -177,14 +174,6 @@ export function ProposalCard(p: Props) {
   );
 }
 
-/** Bevel's own read of the batch: what it's sure of, and what it needs from you. */
-function readyLine(views: ChangeView[]): string {
-  const needs = views.filter((v) => needsALook(v).length > 0).length;
-  const ready = views.length - needs;
-  if (needs === 0) return 'Nothing here needs a second look from you.';
-  if (ready === 0) return `All ${views.length} need a look from you.`;
-  return `${ready} ${ready === 1 ? 'is' : 'are'} straight from your request; ${needs} need${needs === 1 ? 's' : ''} a look from you.`;
-}
 
 
 /** Counts in the same words the buttons use. */
