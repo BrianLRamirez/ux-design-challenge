@@ -123,9 +123,9 @@ const NOTE_TONES = {
 };
 /** The same tones drawn as an inset ring, so a note's text sits 12px in, like the panels. */
 const NOTE_RINGS = {
-  slate: 'ring-border bg-white text-neutral-800 [&_svg]:text-neutral-500',
-  amber: 'ring-amber-200 bg-amber-50 text-amber-950 [&_svg]:text-amber-600',
-  red: 'ring-red-200 bg-red-50 text-red-950 [&_svg]:text-red-600',
+  slate: 'ring-border bg-white text-neutral-800 [&>p>svg]:text-neutral-500',
+  amber: 'ring-amber-200 bg-amber-50 text-amber-950 [&>p>svg]:text-amber-600',
+  red: 'ring-red-200 bg-red-50 text-red-950 [&>p>svg]:text-red-600',
 };
 
 export function Note({

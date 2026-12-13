@@ -338,11 +338,13 @@ function SettingsDetail({ view, all, decisions, timezone, onKeepHunk, onPick, so
                   {s.note && !rejected && !left && <span className="ml-2 text-xs font-normal text-muted-foreground">{s.note}</span>}
                 </td>
                 {!rejected && (
-                  <td className="px-3 py-1.5 text-right">
+                  <td className="px-3 py-1.5">
                     {own ? (
                       null
                     ) : (
-                      <KeepToggle kept={!left} onChange={(k) => onPick(s.field, k ? fieldTo(s.field) : fieldFrom(s.field))} />
+                      <div className="flex justify-end">
+                        <KeepToggle kept={!left} onChange={(k) => onPick(s.field, k ? fieldTo(s.field) : fieldFrom(s.field))} />
+                      </div>
                     )}
                   </td>
                 )}
@@ -412,72 +414,77 @@ function Interpretation({
   // Confirmed or not, a guess whose reason is gone needs another look.
   const shaky = !!baseStays && picked === agentValue;
   return (
-    <Note
-      tone={confirmed && !shaky ? 'slate' : 'amber'}
-      Icon={CalendarClock}
-      label={
-        !confirmed
-          ? `I had to guess what “${note.quote}” means`
-          : picked === agentValue
-            ? 'You confirmed my guess'
-            : `You picked a different date. My guess was ${formatDayLong(agentValue, timezone)}.`
-      }
-    >
-      <p>
-        {confirmed
-          ? 'You can still change it:'
-          : armed
-            ? 'Pick the one the professor meant and I’ll approve this.'
-            : 'Pick the one the professor meant.'}
-      </p>
-      {baseStays && (
-        <p className="mt-1 font-medium">
-          {base!.title}’s due date isn’t moving for now (it stays {baseStays}), so the earlier Wednesday may fit better.
-        </p>
-      )}
-      <div
-        className="mt-2 grid grid-cols-2 gap-2"
-        role="radiogroup"
-        aria-label="Due date for the discussion"
-        onKeyDown={(e) => {
-          const step = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0;
-          if (!step) return;
-          e.preventDefault();
-          // Like the Approve / Not yet / Reject control: arrows only move focus. Confirming a
-          // date can approve the change, so it takes a deliberate Space, Enter or click.
-          const buttons = Array.from(e.currentTarget.querySelectorAll<HTMLButtonElement>('[role="radio"]'));
-          const at = buttons.indexOf(document.activeElement as HTMLButtonElement);
-          buttons[Math.min(Math.max(at + step, 0), buttons.length - 1)]?.focus();
-        }}
+    <div data-check={!confirmed || shaky || undefined}>
+      <Note
+        tone={confirmed && !shaky ? 'slate' : 'amber'}
+        Icon={CalendarClock}
+        label={
+          shaky && confirmed
+            ? `${base!.title}’s date isn’t moving, so check this date`
+            : !confirmed
+              ? `I had to guess what “${note.quote}” means`
+              : picked === agentValue
+                ? 'You confirmed my guess'
+                : `You picked a different date. My guess was ${formatDayLong(agentValue, timezone)}.`
+        }
       >
-        {options.map((o) => (
-          <button
-            key={o.value}
-            type="button"
-            role="radio"
-            tabIndex={(confirmed ? picked === o.value : o.mine) ? 0 : -1}
-            aria-checked={confirmed && picked === o.value}
-            onClick={() => onPick(note.field, o.value)}
-            className={cn(
-              'bv-press flex min-h-12 flex-col justify-start rounded-lg border px-2.5 py-1.5 text-left focus-visible:outline-2 focus-visible:outline-primary-500',
-              confirmed && picked === o.value
-                ? 'border-neutral-300 bg-white shadow-sm ring-1 ring-neutral-300'
-                : confirmed
-                  ? 'border-border bg-white hover:border-neutral-400'
-                  : 'border-amber-300 bg-white hover:border-amber-500',
-            )}
-          >
-            <span className="flex items-center gap-1.5 text-[13px] font-medium text-neutral-900">
-              {confirmed && picked === o.value && <Check className="h-3.5 w-3.5 text-primary-700" aria-hidden />}
-              {formatDue(o.value, timezone)}
-            </span>
-            <span className="block text-xs text-neutral-600">
-              {o.mine ? `My guess · ${o.short}` : o.short}
-            </span>
-          </button>
-        ))}
-      </div>
-    </Note>
+        {/* Why first, then what to do. */}
+        {baseStays && (
+          <p className="mb-1 font-medium">
+            {base!.title}’s due date isn’t moving for now (it stays {baseStays}), so the earlier Wednesday may fit better.
+          </p>
+        )}
+        <p>
+          {confirmed && !shaky
+            ? 'You can still change it:'
+            : armed
+              ? 'Pick the one the professor meant and I’ll approve this.'
+              : 'Pick the one the professor meant.'}
+        </p>
+        <div
+          className="mt-2 grid grid-cols-2 gap-2"
+          role="radiogroup"
+          aria-label="Due date for the discussion"
+          onKeyDown={(e) => {
+            const step = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0;
+            if (!step) return;
+            e.preventDefault();
+            // Like the Approve / Not yet / Reject control: arrows only move focus. Confirming a
+            // date can approve the change, so it takes a deliberate Space, Enter or click.
+            const buttons = Array.from(e.currentTarget.querySelectorAll<HTMLButtonElement>('[role="radio"]'));
+            const at = buttons.indexOf(document.activeElement as HTMLButtonElement);
+            buttons[Math.min(Math.max(at + step, 0), buttons.length - 1)]?.focus();
+          }}
+        >
+          {options.map((o) => (
+            <button
+              key={o.value}
+              type="button"
+              role="radio"
+              tabIndex={(confirmed ? picked === o.value : o.mine) ? 0 : -1}
+              aria-checked={confirmed && picked === o.value}
+              onClick={() => onPick(note.field, o.value)}
+              className={cn(
+                'bv-press flex min-h-12 flex-col justify-start rounded-lg border px-2.5 py-1.5 text-left focus-visible:outline-2 focus-visible:outline-primary-500',
+                confirmed && picked === o.value
+                  ? 'border-neutral-300 bg-white shadow-sm ring-1 ring-neutral-300'
+                  : confirmed
+                    ? 'border-border bg-white hover:border-neutral-400'
+                    : 'border-amber-300 bg-white hover:border-amber-500',
+              )}
+            >
+              <span className="flex items-center gap-1.5 text-[13px] font-medium text-neutral-900">
+                {confirmed && picked === o.value && <Check className="h-3.5 w-3.5 text-primary-700" aria-hidden />}
+                {formatDue(o.value, timezone)}
+              </span>
+              <span className="block text-xs text-neutral-600">
+                {o.mine ? `My guess · ${o.short}` : o.short}
+              </span>
+            </button>
+          ))}
+        </div>
+      </Note>
+    </div>
   );
 }
 
@@ -546,7 +553,7 @@ function SentenceRow({
   onKeep: (kept: boolean) => void;
 }) {
   return (
-    <li className="px-3 py-2.5">
+    <li className="px-3 py-2.5" data-check={(h.provenance.kind === 'unasked' && !reviewed) || undefined}>
       {/* The caption sits above, so the toggle lines up with the sentence it answers. */}
       {h.hunk.section && <p className="text-xs text-muted-foreground">Under “{h.hunk.section}”</p>}
       <div className="flex items-start gap-3">
@@ -640,7 +647,7 @@ function followsTitle(h: HunkView, all: ChangeView[]): string | undefined {
 
 function PageDetail({ view, all, decisions, onKeepHunk, sourceOn, timezone }: RowProps & { view: PageView }) {
   return (
-    <div className="space-y-2">
+    <div className="space-y-3">
       <Sentences view={view} all={all} decisions={decisions} onKeep={onKeepHunk} sourceOn={sourceOn} timezone={timezone} />
       <WholePage view={view} decisions={decisions} />
     </div>
@@ -650,7 +657,7 @@ function PageDetail({ view, all, decisions, onKeepHunk, sourceOn, timezone }: Ro
 function DeleteDetail({ view }: RowProps & { view: DeleteView }) {
   const items = view.change.items;
   return (
-    <div className="space-y-2">
+    <div className="space-y-3">
       <div className="overflow-hidden rounded-xl bg-white ring-1 ring-red-200">
         <p className="border-b border-red-100 bg-red-50/60 px-3 py-1.5 text-xs font-medium text-red-800">
           Deleted with the module

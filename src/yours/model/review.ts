@@ -328,7 +328,7 @@ export function beforeAfterText(view: ChangeView, d: Decisions, timezone: string
       const agent = describeSettingsAsProposed(view, timezone);
       effectiveSettings(view, d, timezone).forEach((s, i) => {
         if (settingLeft(view, d, s.field)) {
-          lines.push(`  ${s.label}: ${s.before}, left as is [Bevel suggested ${agent[i]?.after}; you kept it]`);
+          lines.push(`  ${s.label}: ${s.before}, left as is [Bevel suggested ${agent[i]?.after}; you kept the original]`);
           return;
         }
         const overridden = s.field in picks && agent[i]?.after !== s.after;
@@ -432,6 +432,17 @@ export function professorNote(
   const paras: string[] = [];
   const questions: string[] = [];
   const notDoing = [...setAside];
+  // A sentence written to match another change, saved while that change isn't going ahead:
+  // said out loud, so the professor never gets two dates without a word about it.
+  const going = (id: string) => {
+    const src = views.find((x) => x.id === id) ?? setAside.find((x) => x.id === id);
+    return !!src && d.choice[id] === 'approve' && !setAside.includes(src) && !settingLeft(src, d, 'due_at');
+  };
+  const titleOf = (id: string) => [...views, ...setAside].find((x) => x.id === id)?.title ?? 'the change it goes with';
+  const outOfStep = (h: HunkView) =>
+    h.provenance.kind === 'follows' && !going(h.provenance.changeId)
+      ? ` (written to match ${titleOf(h.provenance.changeId)}, which isn't changing for now, so I'll line these up before anything goes live)`
+      : '';
   const NOUNS: Record<string, string> = { due_at: 'due date', points_possible: 'points', submission_types: 'way to submit' };
   for (const v of views) {
     if (d.choice[v.id] === 'reject') {
@@ -461,15 +472,19 @@ export function professorNote(
       if (i && !(i.field in (d.picks[v.id] ?? {}))) {
         const f = v.change.fieldChanges.find((c) => c.field === i.field);
         const read = (x: unknown) => describeSetting(i.field, f?.from, x, timezone).after;
-        // Each date with its reason, so the professor can answer without opening anything.
-        const options = [`${read(f?.to)} (${i.why})`, ...i.alternatives.map((a) => `${read(a.value)} (${a.why})`)];
+        // Each date with its reason, so the professor can answer without opening anything. If the
+        // date the reasons lean on isn't moving, the reasons don't hold: give the dates plainly.
+        const leans = i.dependsOn && !going(i.dependsOn);
+        const options = leans
+          ? [read(f?.to), ...i.alternatives.map((a) => read(a.value))]
+          : [`${read(f?.to)} (${i.why})`, ...i.alternatives.map((a) => `${read(a.value)} (${a.why})`)];
         questions.push(`For ${v.title}, "${i.quote}": did you mean ${options.join(' or ')}? I'll hold it until you confirm.`);
       }
     } else if (v.type === 'page') {
       // Every sentence that will actually be saved, so the note matches the page.
       const kept = keptHunks(v, d);
       if (kept.length === 0) continue;
-      paras.push(`On the ${v.title} page:${quoteHunks(kept)}`);
+      paras.push(`On the ${v.title} page:${quoteHunks(kept, outOfStep)}`);
       const added = kept.filter((h) => h.provenance.kind === 'unasked' && !d.reviewed[h.hunk.id]);
       for (const h of added) questions.push(`Bevel also added "${h.hunk.after}" to ${v.title}. You didn't mention it: should it stay?`);
       for (const h of v.hunks)
@@ -495,14 +510,15 @@ export function professorNote(
   return out.join('\n\n').replace(/’/g, "'");
 }
 
-function quoteHunks(hunks: HunkView[]): string {
+function quoteHunks(hunks: HunkView[], outOfStep: (h: HunkView) => string = () => ''): string {
   return hunks
-    .map((h) =>
-      !h.hunk.after
-        ? `\n- Taken out: "${h.hunk.before}"`
-        : h.hunk.before
-          ? `\n- "${h.hunk.before}" becomes "${h.hunk.after}"`
-          : `\n- New: "${h.hunk.after}"`,
+    .map(
+      (h) =>
+        (!h.hunk.after
+          ? `\n- Taken out: "${h.hunk.before}"`
+          : h.hunk.before
+            ? `\n- "${h.hunk.before}" becomes "${h.hunk.after}"`
+            : `\n- New: "${h.hunk.after}"`) + outOfStep(h),
     )
     .join('');
 }

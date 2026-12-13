@@ -100,7 +100,7 @@ export function ProposalCard(p: Props) {
           {unedited ? (
             <p id="bv-save-hint">Nothing changed yet.</p>
           ) : !canFinish ? (
-            <p id="bv-save-hint">Decide on one first.</p>
+            <p id="bv-save-hint">{p.views.every((v) => p.decisions.held?.[v.id]) ? 'Held for later.' : 'Decide on one first.'}</p>
           ) : (
             !p.leftover && <p>Saves in Bevel. Students see nothing until you send {courseCode} to Canvas.</p>
           )}
@@ -148,7 +148,11 @@ export function ProposalCard(p: Props) {
               disabled={t.undecided === 0}
               className={cn('bv-press h-8 rounded-lg px-3 text-xs text-neutral-600 hover:bg-muted hover:text-foreground', t.undecided === 0 && 'invisible')}
             >
-              {t.undecided < p.views.length ? 'Dismiss the rest' : 'Dismiss'}
+              {/* Both labels in one cell, so the buttons beside it hold still. */}
+              <span className="grid">
+                <span className={cn('col-start-1 row-start-1', t.undecided === p.views.length && 'invisible')}>Dismiss the rest</span>
+                <span className={cn('col-start-1 row-start-1', t.undecided < p.views.length && 'invisible')}>Dismiss</span>
+              </span>
             </button>
           <button
             type="button"
@@ -225,14 +229,12 @@ function Progress({
           );
         })}
       </ol>
-      <p className="text-xs text-neutral-700 tabular-nums" aria-live="polite">
-        {decided === views.length ? (
-          'All decided'
-        ) : (
-          <>
-            <span className="font-medium text-neutral-900">{decided}</span> of {views.length} decided
-          </>
-        )}
+      {/* Both labels share one cell, so the marks beside them never slide. */}
+      <p className="grid text-xs text-neutral-700 tabular-nums" aria-live="polite">
+        <span className={cn('col-start-1 row-start-1', decided !== views.length && 'invisible')}>All decided</span>
+        <span className={cn('col-start-1 row-start-1', decided === views.length && 'invisible')}>
+          <span className="font-medium text-neutral-900">{decided}</span> of {views.length} decided
+        </span>
       </p>
     </div>
   );

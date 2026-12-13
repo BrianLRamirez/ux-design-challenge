@@ -5,7 +5,7 @@ import { changedPhrase } from '../model/textDiff';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { plural, timezoneName } from '../model/format';
 import { BevelCard, BevelMark, CopyButton, GHOST, Suggestion } from './parts';
-import { bringIntoView } from './scroll';
+import { bringIntoView, reveal } from './scroll';
 
 export type Outcome = 'saved' | 'rejected' | 'putBack' | 'dismissed';
 export interface HistoryEntry {
@@ -161,7 +161,7 @@ export function Receipt(props: Props) {
                 <p className="text-xs text-neutral-600">{detail(o, v, p)}</p>
                 {o === 'saved' &&
                   leftSettings(v, dOf(v.id), p.timezone).map((l) => (
-                    <p key={l.field} className="text-xs text-amber-800">
+                    <p key={l.field} className="text-xs text-neutral-600">
                       {l.label} stays {l.before}. You left it as is; I’d suggested {l.suggested}.
                     </p>
                   ))}
@@ -201,12 +201,12 @@ export function Receipt(props: Props) {
               {o === 'saved' && !p.revising[v.id] && (
                 <div className="-my-1 flex flex-wrap gap-x-1 gap-y-1">
                   {v.type !== 'delete' && (
-                    <button type="button" data-adjust onClick={() => p.onRevise(v.id)} className={cn(GHOST, 'mx-0 text-neutral-600 hover:text-foreground')}>
+                    <button type="button" data-adjust data-row-action onClick={() => p.onRevise(v.id)} className={cn(GHOST, 'mx-0 text-neutral-600 hover:text-foreground')}>
                       <Pencil className="h-3.5 w-3.5" aria-hidden />
                       Adjust
                     </button>
                   )}
-                  <button type="button" onClick={() => p.onPutBack(v.id)} className={cn(GHOST, 'mx-0 text-neutral-600 hover:text-foreground')}>
+                  <button type="button" data-row-action onClick={() => p.onPutBack(v.id)} className={cn(GHOST, 'mx-0 text-neutral-600 hover:text-foreground')}>
                     <Undo2 className="h-3.5 w-3.5" aria-hidden />
                     {v.type === 'delete' ? 'Keep the module' : 'Undo'}
                   </button>
@@ -216,6 +216,7 @@ export function Receipt(props: Props) {
                 <div className="-my-1 flex">
                   <button
                     type="button"
+                    data-row-action
                     onClick={() => (o === 'dismissed' ? p.onBringBack(v.id) : o === 'putBack' ? p.onSaveAgain(v.id) : p.onReconsider(v.id))}
                     className={cn(GHOST, 'mx-0 text-neutral-600 hover:text-foreground')}
                   >
@@ -370,10 +371,18 @@ function clock(d: Date) {
 
 function History({ entries }: { entries: HistoryEntry[] }) {
   const [open, setOpen] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
   if (entries.length < 2) return null;
   return (
-    <div className="border-t py-2 pr-4 pl-[3.75rem] text-xs text-neutral-600">
-      <button type="button" aria-expanded={open} onClick={() => setOpen((v) => !v)} className={cn(GHOST, 'gap-0.5 text-primary-700 hover:text-primary-900')}>
+    <div ref={box} className="border-t py-2 pr-4 pl-[3.75rem] text-xs text-neutral-600">
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={() => {
+          // Opening at the bottom of the chat: scroll just enough to show the whole list.
+          if (!open) window.setTimeout(() => reveal(box.current), 20);
+          setOpen((v) => !v);
+        }} className={cn(GHOST, 'gap-0.5 text-primary-700 hover:text-primary-900')}>
         {open ? 'Hide history' : `History (${entries.length})`}
         <ChevronDown className={cn('bv-chevron h-3.5 w-3.5', open && 'rotate-180')} aria-hidden />
       </button>

@@ -5,7 +5,7 @@ import './motion.css';
 import { type Choice, type Decisions, buildViews, initialDecisions, leavesNothing, leftSettings, listJoin, openChecks, restoreChange, settingLeft, settle, unchangedSince } from './model/review';
 import { ProposalCard } from './ui/ProposalCard';
 import { type HistoryEntry, type Outcome, Receipt } from './ui/Receipt';
-import { bringIntoView } from './ui/scroll';
+import { bringIntoView, reveal } from './ui/scroll';
 
 /**
  * The redesign: one card in the chat that reads like the person's own request, checked off.
@@ -53,6 +53,8 @@ export function YourReview() {
     if (c === 'approve' && view && openChecks(view, decisions).length > 0) {
       setDecisions((d) => ({ ...d, armed: { ...d.armed, [id]: true } }));
       setOpen((s) => new Set(s).add(id));
+      // The question Approve is waiting on may open below the fold: bring it up.
+      window.setTimeout(() => reveal(document.querySelector(`[data-change="${id}"] [data-check]`)), 60);
       return;
     }
     setDecisions((d) => ({
@@ -185,8 +187,16 @@ export function YourReview() {
     setOpen(new Set());
     cancelRevising();
   };
+  // The button pressed can disappear with the state it changed: hand focus to what replaced it.
+  const keepFocus = (selector: string, scroll = false) =>
+    window.setTimeout(() => {
+      const el = document.querySelector<HTMLElement>(selector);
+      if (scroll) bringIntoView(el?.closest('[data-change]') ?? el);
+      el?.focus({ preventScroll: true });
+    }, 60);
   const bringBack = (id: string) => {
     log(`Brought ${titleOf(id)} back to review.`);
+    keepFocus(`[data-change="${id}"] [role="radio"][tabindex="0"]`, true);
     setOutcomes((o) => {
       const next = { ...o };
       delete next[id];
@@ -200,6 +210,7 @@ export function YourReview() {
   // checks (a guess, an added sentence, a deletion) are answered like the first time.
   const reconsider = (id: string) => {
     log(`Took ${titleOf(id)} back to review.`);
+    keepFocus(`[data-change="${id}"] [role="radio"][tabindex="0"]`, true);
     const view = views.find((v) => v.id === id);
     setOutcomes((o) => {
       const next = { ...o };
@@ -278,10 +289,12 @@ export function YourReview() {
             onPutBack={(id) => {
               setOutcomes((o) => ({ ...o, [id]: 'putBack' }));
               log(`Undid ${titleOf(id)}.`);
+              keepFocus(`[data-record="${id}"] [data-row-action]`);
             }}
             onSaveAgain={(id) => {
               setOutcomes((o) => ({ ...o, [id]: 'saved' }));
               log(`Redid ${titleOf(id)}.`);
+              keepFocus(`[data-record="${id}"] [data-row-action]`);
             }}
             onReconsider={reconsider}
             revising={revising}
