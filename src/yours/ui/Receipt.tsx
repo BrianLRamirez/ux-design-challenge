@@ -106,7 +106,7 @@ export function Receipt(props: Props) {
 
   return (
     <BevelCard>
-      <header className="flex items-start gap-3 border-b px-4 py-3">
+      <header className="flex items-start gap-3 border-b border-primary-100 bg-primary-50 px-4 py-3">
           <span className="flex h-5 w-8 flex-shrink-0 items-center justify-center">
             <BevelMark className="h-5 w-5 text-primary-700" />
           </span>

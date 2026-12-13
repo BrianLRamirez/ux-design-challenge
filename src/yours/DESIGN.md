@@ -6,8 +6,12 @@ tokens in `src/index.css`. Where a reason is my inference, it says *inferred*.
 
 ## Surfaces
 
-**Cards stay flat: one 1px neutral border, no gradients, no tinted headers, and four equal corners. The brand lives in the Bevel mark and the voice, not in the card's shape.**
+**Cards stay flat: one 1px neutral border, no gradients, and four equal corners. The brand lives in the Bevel mark and the voice, not in the card's shape.**
 Why: depth and translucency are kept for things that float over content.
+
+**The card's header sits on a flat `primary-50` band with a `primary-100` rule under it. It is the only tinted strip on the card, and the receipt's header matches it.**
+Why: the header is the level above the rows (what this batch is, and how far along you are), so it reads as its own layer. It stays in the one hue family and flat, as in the Emergent agent card on Mobbin.
+<!-- 2026-12-13, MZ: "can the container 'Week 3 updates for spring' be of some different color" -->
 <!-- 2026-12-13, MZ asked why the card started with a cut top-left corner. Its only reason was decoration, and it broke the radius scale, so it's gone. -->
 <!-- 2026-10-26, Lumeria: "cards stay flat"; glass only on floating layers, "please keep the translucent layer consistent" -->
 
