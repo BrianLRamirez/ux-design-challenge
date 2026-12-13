@@ -19,6 +19,8 @@ interface Props {
   leftover: boolean;
   /** Saved changes the person is adjusting. */
   revising: string[];
+  /** Saved changes being adjusted that don't differ yet from what's saved: nothing to save there. */
+  unedited: string[];
   onCancelRevising: () => void;
   onToggleOpen: (id: string) => void;
   onChoice: (id: string, c: Choice) => void;
@@ -35,7 +37,7 @@ interface Props {
 }
 
 export function ProposalCard(p: Props) {
-  const t = tally(p.views, p.decisions);
+  const t = tally(p.views.filter((v) => !p.unedited.includes(v.id)), p.decisions);
   const editing = p.revising.length > 0 && p.revising.length === p.views.length;
   const courseCode = p.course.split(':')[0];
   const off = p.views
@@ -43,8 +45,14 @@ export function ProposalCard(p: Props) {
     .flatMap((v) =>
       mismatchesFor(v, p.decisions, p.sourceOn, p.decisions.choice[v.id] === 'approve').map((m) => ({ ...m, view: v })),
     );
-  const savedOff = p.saved.flatMap((v) => mismatchesFor(v, p.decisions, p.sourceOn, true).map((m) => ({ ...m, view: v })));
+  // Only what this card's own decisions put out of step; the record already flags the rest.
+  const savedOff = p.saved.flatMap((v) =>
+    mismatchesFor(v, p.decisions, p.sourceOn, true)
+      .filter((m) => p.views.some((x) => x.id === m.sourceId))
+      .map((m) => ({ ...m, view: v })),
+  );
   const canFinish = t.edits + t.deletes + t.skipped + t.kept > 0;
+  const unedited = !canFinish && p.unedited.length > 0;
   return (
     <BevelCard>
       <header className="flex flex-wrap items-center justify-between gap-3 border-b px-4 py-3">
@@ -89,7 +97,9 @@ export function ProposalCard(p: Props) {
       <footer className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t px-4 py-3">
         <div className="min-w-0 flex-1 basis-96 text-xs leading-5 text-neutral-600">
           {/* One line: the only thing Save needs explaining is where it goes. */}
-          {!canFinish ? (
+          {unedited ? (
+            <p id="bv-save-hint">Nothing changed yet.</p>
+          ) : !canFinish ? (
             <p id="bv-save-hint">Decide on one first.</p>
           ) : (
             !p.leftover && <p>Saves in Bevel. Students see nothing until you send {courseCode} to Canvas.</p>
@@ -152,7 +162,7 @@ export function ProposalCard(p: Props) {
                 : 'bg-neutral-800 text-white hover:bg-neutral-900',
             )}
           >
-            {canFinish ? saveLabel(t) : 'Save'}
+            {unedited ? 'No edits yet' : canFinish ? saveLabel(t) : 'Save'}
           </button>
         </div>
       </footer>

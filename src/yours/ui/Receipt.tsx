@@ -145,7 +145,7 @@ export function Receipt(props: Props) {
           const o = p.outcomes[v.id];
           const off = o === 'dismissed' ? [] : mismatchesFor(v, dOf(v.id), sourceOn, o === 'saved');
           return (
-            <li key={v.id} className="flex items-start gap-3 border-t px-4 py-3 first:border-t-0">
+            <li key={v.id} data-record={v.id} className="flex items-start gap-3 border-t px-4 py-3 first:border-t-0">
               <span className="flex h-5 w-8 flex-shrink-0 items-center justify-center">
                 <OutcomeIcon outcome={o} view={v} />
               </span>
@@ -176,12 +176,6 @@ export function Receipt(props: Props) {
                     )}
                   </p>
                 )}
-                <RecordDetail
-                  what={v.type === 'delete' ? 'the module’s items' : 'before and after'}
-                  label={o === 'saved' ? undefined : 'Bevel suggested, not made'}
-                >
-                  <RecordBody view={v} d={dOf(v.id)} timezone={p.timezone} made={o === 'saved'} />
-                </RecordDetail>
                 {off.map((m) => (
                   <p key={m.hunk.hunk.id} className="mt-1 flex flex-wrap items-center gap-1.5 text-xs font-medium text-amber-800">
                     <AlertTriangle className="h-3.5 w-3.5" aria-hidden />
@@ -197,11 +191,17 @@ export function Receipt(props: Props) {
                     </button>
                   </p>
                 ))}
+                <RecordDetail
+                  what={v.type === 'delete' ? 'the module’s items' : 'before and after'}
+                  label={o === 'saved' ? undefined : 'Bevel suggested, not made'}
+                >
+                  <RecordBody view={v} d={dOf(v.id)} timezone={p.timezone} made={o === 'saved'} />
+                </RecordDetail>
               </div>
               {o === 'saved' && !p.revising[v.id] && (
                 <div className="-my-1 flex flex-wrap gap-x-1 gap-y-1">
                   {v.type !== 'delete' && (
-                    <button type="button" onClick={() => p.onRevise(v.id)} className={cn(GHOST, 'mx-0 text-neutral-600 hover:text-foreground')}>
+                    <button type="button" data-adjust onClick={() => p.onRevise(v.id)} className={cn(GHOST, 'mx-0 text-neutral-600 hover:text-foreground')}>
                       <Pencil className="h-3.5 w-3.5" aria-hidden />
                       Adjust
                     </button>

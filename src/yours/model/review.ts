@@ -432,10 +432,6 @@ export function professorNote(
   const paras: string[] = [];
   const questions: string[] = [];
   const notDoing = [...setAside];
-  const going = (id: string) => {
-    const src = views.find((x) => x.id === id);
-    return !!src && d.choice[id] === 'approve' && !settingLeft(src, d, 'due_at');
-  };
   const NOUNS: Record<string, string> = { due_at: 'due date', points_possible: 'points', submission_types: 'way to submit' };
   for (const v of views) {
     if (d.choice[v.id] === 'reject') {
@@ -470,8 +466,8 @@ export function professorNote(
         questions.push(`For ${v.title}, "${i.quote}": did you mean ${options.join(' or ')}? I'll hold it until you confirm.`);
       }
     } else if (v.type === 'page') {
-      // A sentence written to match another change only goes in if that change is going ahead.
-      const kept = keptHunks(v, d).filter((h) => h.provenance.kind !== 'follows' || h.provenance.changeId === v.id || going(h.provenance.changeId));
+      // Every sentence that will actually be saved, so the note matches the page.
+      const kept = keptHunks(v, d);
       if (kept.length === 0) continue;
       paras.push(`On the ${v.title} page:${quoteHunks(kept)}`);
       const added = kept.filter((h) => h.provenance.kind === 'unasked' && !d.reviewed[h.hunk.id]);
@@ -493,7 +489,7 @@ export function professorNote(
   if (questions.length) out.push(`Two quick questions first:\n${questions.map((q) => `- ${q}`).join('\n')}`.replace('Two quick questions', questions.length === 1 ? 'One quick question' : `${['Two', 'Three', 'Four', 'Five'][questions.length - 2] ?? questions.length} quick questions`));
   out.push(...paras);
   if (notDoing.length)
-    out.push(`Holding off for now on ${listJoin(notDoing.map((v) => (v.type === 'delete' ? `deleting the old "${v.title}" module` : v.title)))}. Tell me if you'd like ${notDoing.length === 1 ? 'it' : 'any of them'} after all.`);
+    out.push(`Leaving ${listJoin(notDoing.map((v) => (v.type === 'delete' ? `the old "${v.title}" module` : v.title)))} as ${notDoing.length === 1 ? 'it is' : 'they are'} for now. Tell me if you'd like to go ahead after all.`);
   out.push('Nothing is live for students yet. Let me know if anything looks off.');
   // One apostrophe style in the email: data strings use curly ones.
   return out.join('\n\n').replace(/’/g, "'");
@@ -512,6 +508,17 @@ function quoteHunks(hunks: HunkView[]): string {
 }
 
 /** Put one change's decisions back to an earlier snapshot, leaving the others alone. */
+/** True when nothing about a change differs from the snapshot taken when adjusting began. */
+export function unchangedSince(views: ChangeView[], id: string, d: Decisions, snap: Decisions): boolean {
+  const v = views.find((x) => x.id === id);
+  const hunkIds = v && v.type !== 'delete' ? v.hunks.map((h) => h.hunk.id) : [];
+  return (
+    d.choice[id] === snap.choice[id] &&
+    JSON.stringify(d.picks[id] ?? {}) === JSON.stringify(snap.picks[id] ?? {}) &&
+    hunkIds.every((h) => !!d.undone[h] === !!snap.undone[h])
+  );
+}
+
 export function restoreChange(views: ChangeView[], id: string, d: Decisions, snap: Decisions): Decisions {
   const v = views.find((x) => x.id === id);
   const hunkIds = v && v.type !== 'delete' ? v.hunks.map((h) => h.hunk.id) : [];

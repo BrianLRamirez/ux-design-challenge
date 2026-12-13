@@ -82,7 +82,7 @@ export function DecisionControl({
             type="button"
             role="radio"
             aria-checked={on}
-            tabIndex={i === (current >= 0 && (value !== undefined || held) ? current : 0) ? 0 : -1}
+            tabIndex={i === (current >= 0 && (value !== undefined || held) ? current : danger ? 1 : 0) ? 0 : -1}
             onClick={() => onChange(o.id)}
             // Adjusting a saved change: "Not yet" means nothing, but its slot stays so nothing shifts.
             disabled={noHold && o.id === undefined}
@@ -100,7 +100,9 @@ export function DecisionControl({
             )}
           >
             {o.id === 'approve' && waiting > 0 && !on ? (
-              <span className="h-2 w-2 rounded-full bg-amber-500" aria-hidden />
+              <span className="flex h-3.5 w-3.5 items-center justify-center" aria-hidden>
+                <span className="h-2 w-2 rounded-full bg-amber-500" />
+              </span>
             ) : (
               <o.Icon className="h-3.5 w-3.5" aria-hidden />
             )}
@@ -140,7 +142,7 @@ export function Note({
   className?: string;
 }) {
   return (
-    <div className={cn('rounded-xl px-3 py-2.5 text-xs leading-4 ring-1 ring-inset', NOTE_RINGS[tone], className)}>
+    <div className={cn('rounded-xl px-3 py-2.5 text-xs leading-5 ring-1 ring-inset', NOTE_RINGS[tone], className)}>
       <p className="flex items-center gap-1.5 font-medium">
         <Icon className="h-3.5 w-3.5 flex-shrink-0" aria-hidden />
         {label}
@@ -261,7 +263,7 @@ export function CopyButton({ text, label, className }: { text: string; label: st
     >
       {done ? <Check className="h-3.5 w-3.5 text-primary-600" aria-hidden /> : <Copy className="h-3.5 w-3.5" aria-hidden />}
       {/* Both labels share one cell, so "Copied" doesn't change the button's width. */}
-      <span className="grid">
+      <span className="grid justify-items-start text-left">
         <span className={cn('col-start-1 row-start-1', done && 'invisible')}>{label}</span>
         <span className={cn('col-start-1 row-start-1', !done && 'invisible')} aria-live="polite">
           {done ? 'Copied' : ''}

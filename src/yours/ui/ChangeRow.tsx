@@ -41,7 +41,7 @@ import {
   staysAs,
   summarize,
 } from '../model/review';
-import { CopyButton, DecisionControl, Flag, KeepToggle, Note, Suggestion } from './parts';
+import { CopyButton, DecisionControl, Flag, GHOST, KeepToggle, Note, Suggestion } from './parts';
 import { WholePage } from './WholePage';
 
 export interface RowProps {
@@ -113,7 +113,7 @@ export function ChangeRow(props: RowProps) {
           <p id={`${uid}-summary`} className={cn('text-[13px] leading-5', rejected ? 'text-muted-foreground' : 'text-neutral-700')}>
             <span>{rejected ? staysAs(view, decisions, timezone) : summarize(view, decisions, timezone)}</span>
           </p>
-          {(!rejected || props.revising) && <RowFlags {...props} />}
+          <RowFlags {...props} />
         </div>
         <div className="flex-shrink-0">
           <DecisionControl
@@ -174,8 +174,16 @@ function RowFlags({ view, all, decisions, timezone, sourceOn, revising, onCancel
   const flags: ReactNode[] = [];
   if (view.type === 'settings' && view.interpretation) {
     const picked = decisions.picks[view.id]?.[view.interpretation.field];
+    const agent = view.change.fieldChanges.find((f) => f.field === view.interpretation!.field)?.to;
+    const base = all.find((v) => v.id === view.interpretation!.dependsOn);
+    const leans = base && picked === agent && sourceOn(base.id) === false ? base.title : undefined;
     flags.push(
-      typeof picked === 'string' ? (
+      leans ? (
+        <Flag key="guess" tone="amber" onClick={go}>
+          <CalendarClock className="h-3 w-3" aria-hidden />
+          Due date leans on {leans}
+        </Flag>
+      ) : typeof picked === 'string' ? (
         <Flag key="guess" tone="slate">
           <CalendarClock className="h-3 w-3" aria-hidden />
           Due date confirmed: {formatDue(picked, timezone)}
@@ -253,16 +261,18 @@ function RowFlags({ view, all, decisions, timezone, sourceOn, revising, onCancel
       <Flag key="revising" tone="slate">
         <Check className="h-3 w-3" aria-hidden />
         Saved. What you change here replaces it when you save again.
-        <button type="button" onClick={onCancelRevising} className="bv-press ml-1 font-medium text-primary-700 underline underline-offset-2 hover:text-primary-900">
+        <button type="button" onClick={onCancelRevising} className={cn(GHOST, '-my-0.5 mx-0 ml-0.5 font-medium text-primary-700 hover:text-primary-900')}>
           Cancel
         </button>
       </Flag>,
     );
   // Open, the details say all of this; only the adjusting note (with its Cancel) stays.
   const shown = open || decisions.choice[view.id] === 'reject' ? flags.filter((f) => (f as { key?: string }).key === 'revising') : flags;
-  if (shown.length === 0) return null;
+  // A closed row keeps its flag line even when it's empty, so choosing never moves the row's
+  // controls out from under the pointer.
+  if (shown.length === 0) return open ? null : <div className="mt-1 h-6" aria-hidden />;
   return (
-    <div className="mt-1 flex flex-wrap items-center gap-1.5">
+    <div className="mt-1 flex min-h-6 flex-wrap items-center gap-1.5">
       {shown}
     </div>
   );
@@ -292,7 +302,7 @@ function SettingsDetail({ view, all, decisions, timezone, onKeepHunk, onPick, so
             <th scope="col" className="w-40 px-3 py-2 font-medium">Now</th>
             <th scope="col" className="px-3 py-2 font-medium">{rejected ? 'Stays' : 'After you save'}</th>
             {!rejected && (
-              <th scope="col" className="w-44 px-3 py-2 text-right font-medium">
+              <th scope="col" className="w-48 px-3 py-2 text-right font-medium">
                 <span className="sr-only">Keep or leave this setting</span>
               </th>
             )}
@@ -306,7 +316,7 @@ function SettingsDetail({ view, all, decisions, timezone, onKeepHunk, onPick, so
             // A guess isn't a fact yet: show it muted, marked as a guess, until a date is picked.
             const guess = own && !(s.field in (decisions.picks[view.id] ?? {}));
             return (
-              <tr key={s.field} className="border-t">
+              <tr key={s.field} className="h-10 border-t">
                 <th scope="row" className="px-3 py-2 text-left font-normal text-muted-foreground">{s.label}</th>
                 <td className="px-3 py-2 text-neutral-500">{s.before}</td>
                 <td className={cn('px-3 py-2 font-medium', (rejected || left) && 'font-normal text-muted-foreground')}>
@@ -399,9 +409,11 @@ function Interpretation({
     base?.type === 'settings' && (decisions.choice[base.id] !== 'approve' || settingLeft(base, decisions, 'due_at'))
       ? effectiveSettings(base, decisions, timezone).find((s) => s.field === 'due_at')?.before
       : undefined;
+  // Confirmed or not, a guess whose reason is gone needs another look.
+  const shaky = !!baseStays && picked === agentValue;
   return (
     <Note
-      tone={confirmed ? 'slate' : 'amber'}
+      tone={confirmed && !shaky ? 'slate' : 'amber'}
       Icon={CalendarClock}
       label={
         !confirmed
@@ -575,12 +587,15 @@ function SentenceRow({
           )}
         </div>
         {!rejected && (
-          <KeepToggle
-            kept={kept}
-            onChange={onKeep}
-            undecided={h.provenance.kind === 'unasked' && !reviewed}
-            labels={h.hunk.before ? undefined : ['Add it', 'Don’t add']}
-          />
+          // The toggle is 28px against a 24px line; lifting it 2px centres it on the first line.
+          <div className="-mt-0.5 flex-shrink-0">
+            <KeepToggle
+              kept={kept}
+              onChange={onKeep}
+              undecided={h.provenance.kind === 'unasked' && !reviewed}
+              labels={h.hunk.before ? undefined : ['Add it', 'Don’t add']}
+            />
+          </div>
         )}
       </div>
     </li>

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { turn } from '@/data/turn';
 import { AgentFrame } from '@/frame/AgentFrame';
 import './motion.css';
-import { type Choice, type Decisions, buildViews, initialDecisions, leavesNothing, leftSettings, listJoin, openChecks, restoreChange, settingLeft, settle } from './model/review';
+import { type Choice, type Decisions, buildViews, initialDecisions, leavesNothing, leftSettings, listJoin, openChecks, restoreChange, settingLeft, settle, unchangedSince } from './model/review';
 import { ProposalCard } from './ui/ProposalCard';
 import { type HistoryEntry, type Outcome, Receipt } from './ui/Receipt';
 import { bringIntoView } from './ui/scroll';
@@ -156,7 +156,9 @@ export function YourReview() {
     setOpen((s) => new Set(s).add(id));
     window.setTimeout(() => bringIntoView(document.querySelector(`[data-change="${id}"]`)), 60);
   };
+  // Cancelling puts the person back where they started: on the saved row they adjusted.
   const cancelRevising = () => {
+    const first = Object.keys(revising)[0];
     setDecisions((d) => {
       let next = d;
       for (const [id, snap] of Object.entries(revising)) next = restoreChange(views, id, next, snap);
@@ -164,6 +166,11 @@ export function YourReview() {
     });
     setRevising({});
     setOpen(new Set());
+    window.setTimeout(() => {
+      const row = document.querySelector(`[data-record="${first}"]`);
+      bringIntoView(row);
+      row?.querySelector<HTMLButtonElement>('[data-adjust]')?.focus({ preventScroll: true });
+    }, 60);
   };
 
   // Dismissing is a decision too: the dismissed changes go in the record, and can be
@@ -245,6 +252,7 @@ export function YourReview() {
             open={open}
             leftover={savedAt !== null}
             revising={Object.keys(revising)}
+            unedited={Object.entries(revising).filter(([id, snap]) => unchangedSince(views, id, decisions, snap)).map(([id]) => id)}
             onCancelRevising={cancelRevising}
             onToggleOpen={toggleOpen}
             onChoice={setChoice}
