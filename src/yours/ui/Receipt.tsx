@@ -281,7 +281,7 @@ function RecordDetail({ label, what, children }: { label?: string; what: string;
         <ChevronDown className={cn('bv-chevron h-3.5 w-3.5', open && 'rotate-180')} aria-hidden />
       </button>
       {open && (
-        <div className="bv-reveal mt-1.5 space-y-1.5 rounded-xl border bg-white px-3 py-2 text-[13px] leading-5 text-neutral-800">
+        <div className="bv-reveal mt-1.5 max-w-[45.25rem] space-y-1.5 rounded-xl border bg-white px-3 py-2 text-[13px] leading-5 text-neutral-800">
           {label && <p className="text-xs font-medium text-neutral-500">{label}:</p>}
           {children}
         </div>
@@ -315,7 +315,7 @@ function RecordBody({ view, d, timezone, made }: { view: ChangeView; d: Decision
               <span className="text-neutral-500">{s.label}: </span>
               {kept ? (
                 <>
-                  {s.before} <span className="text-xs text-amber-800">left as is</span>
+                  {s.before} <span className="text-xs text-neutral-500">left as is</span>
                 </>
               ) : (
                 <Suggestion before={s.before} after={s.after} />
@@ -354,7 +354,7 @@ function requestLine(done: ChangeView[], waiting: ChangeView[], outcomes: Record
     made > 0 ? `${made} saved${partly > 0 ? ` (${partly} only in part)` : ''}` : '',
     marked > 0 ? `${marked} marked for deletion` : '',
     held > 0 ? `${held} waiting on you` : '',
-    declined > 0 ? `${declined} turned down by you` : '',
+    declined > 0 ? `${declined} rejected by you` : '',
     undone > 0 ? `${undone} undone by you` : '',
     dismissed > 0 ? `${dismissed} dismissed by you` : '',
   ].filter(Boolean);

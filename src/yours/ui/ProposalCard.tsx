@@ -1,7 +1,7 @@
 import { type IconType, StateApproved, StateDeleting, StateHeld, StateLeft, StateOpen } from './icons';
 import { cn } from '@/lib/cn';
 import { timezoneName } from '../model/format';
-import { type ChangeView, type Choice, type Decisions, leavesNothing, mismatchesFor, notMoving, professorNote, saveLabel, tally } from '../model/review';
+import { type ChangeView, type Choice, type Decisions, guessShaky, leavesNothing, mismatchesFor, notMoving, professorNote, saveLabel, tally } from '../model/review';
 import { changedPhrase } from '../model/textDiff';
 import { ChangeRow } from './ChangeRow';
 import { BevelCard, BevelMark, CopyButton } from './parts';
@@ -71,7 +71,7 @@ export function ProposalCard(p: Props) {
             </p>
           </div>
         </div>
-        <Progress views={p.views} decisions={p.decisions} open={p.open} onToggleOpen={p.onToggleOpen} />
+        <Progress views={p.views} all={p.all} decisions={p.decisions} open={p.open} onToggleOpen={p.onToggleOpen} />
       </header>
 
       <div>
@@ -180,8 +180,10 @@ export function ProposalCard(p: Props) {
 type Stand = { Icon: IconType; tone: string; label: string };
 
 /** Where one change stands, as the strip in the header shows it. */
-function standing(v: ChangeView, d: Decisions): Stand {
+function standing(v: ChangeView, d: Decisions, all: ChangeView[]): Stand {
   const c = d.choice[v.id];
+  // Approved, but the date I guessed no longer has its reason: it needs another look.
+  if (c === 'approve' && guessShaky(v, all, d)) return { Icon: StateOpen, tone: 'text-amber-600', label: 'needs another look' };
   if (c === 'approve' && v.type === 'delete') return { Icon: StateDeleting, tone: 'text-red-600', label: 'marked for deletion' };
   if (c === 'approve' && !leavesNothing(v, d)) return { Icon: StateApproved, tone: 'text-primary-700', label: 'approved' };
   if (c === 'approve' || c === 'reject') return { Icon: StateLeft, tone: 'text-neutral-400', label: v.type === 'delete' ? 'kept' : 'left as is' };
@@ -195,11 +197,13 @@ function standing(v: ChangeView, d: Decisions): Stand {
  */
 function Progress({
   views,
+  all,
   decisions,
   open,
   onToggleOpen,
 }: {
   views: ChangeView[];
+  all: ChangeView[];
   decisions: Decisions;
   open: Set<string>;
   onToggleOpen: (id: string) => void;
@@ -213,7 +217,7 @@ function Progress({
     <div className="flex items-center gap-2">
       <ol className="flex items-center" aria-label="Where each change stands">
         {views.map((v) => {
-          const s = standing(v, decisions);
+          const s = standing(v, decisions, all);
           return (
             <li key={v.id}>
               <button

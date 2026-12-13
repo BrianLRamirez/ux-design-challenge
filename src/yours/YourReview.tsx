@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { turn } from '@/data/turn';
 import { AgentFrame } from '@/frame/AgentFrame';
 import './motion.css';
-import { type Choice, type Decisions, buildViews, initialDecisions, leavesNothing, leftSettings, listJoin, openChecks, restoreChange, settingLeft, settle, unchangedSince } from './model/review';
+import { type Choice, type Decisions, buildViews, initialDecisions, leavesNothing, leftSettings, listJoin, openChecks, restoreChange, settingLeft, settle, stillPhrase, unchangedSince } from './model/review';
 import { ProposalCard } from './ui/ProposalCard';
 import { type HistoryEntry, type Outcome, Receipt } from './ui/Receipt';
 import { bringIntoView, reveal } from './ui/scroll';
@@ -127,7 +127,7 @@ export function YourReview() {
     // Name what was left out, so two saves of the same change read differently in the history.
     const withLeft = (v: (typeof pending)[number]) => {
       const left = leftSettings(v, decisions, tz);
-      return left.length ? `${v.title} (${listJoin(left.map((l) => `${l.label.toLowerCase()} left at ${l.before}`))})` : v.title;
+      return left.length ? `${v.title} (${listJoin(left.map(stillPhrase))})` : v.title;
     };
     const saved = listJoin(pending.filter((v) => decisions.choice[v.id] === 'approve' && v.type !== 'delete').map(withLeft));
     const marked = names((v) => decisions.choice[v.id] === 'approve' && v.type === 'delete');
@@ -140,7 +140,7 @@ export function YourReview() {
       [
         saved && `Saved ${saved}.`,
         marked && `Marked ${marked} for deletion.`,
-        turned && `Turned down ${turned}.`,
+        turned && `Rejected ${turned}.`,
         held && `Held ${held} for later.`,
         untouched && `Left ${untouched} undecided.`,
       ]

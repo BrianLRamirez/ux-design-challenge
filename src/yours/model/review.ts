@@ -223,6 +223,31 @@ export function leftSettings(view: ChangeView, d: Decisions, timezone: string) {
     .filter((s) => settingLeft(view, d, s.field));
 }
 
+/** A setting left as is, said the way a person would: "still due Fri, Feb 5", "still worth 100 points". */
+export function stillPhrase(l: { field: string; label: string; before: string }): string {
+  const lower = l.before.charAt(0).toLowerCase() + l.before.slice(1);
+  if (l.field === 'due_at') return l.before === 'No due date' ? 'still no due date' : `still due ${l.before}`;
+  if (l.field === 'points_possible') return l.before === 'Ungraded' ? 'still ungraded' : `still worth ${lower}`;
+  if (l.field === 'submission_types') return `students still ${lower}`;
+  return `${l.label.toLowerCase()} still ${lower}`;
+}
+
+/**
+ * A confirmed date guess whose reason is gone: it leaned on another change's new date, and that
+ * date is definitely not moving (rejected, or its due date left as is).
+ */
+export function guessShaky(view: ChangeView, all: ChangeView[], d: Decisions): ChangeView | undefined {
+  if (view.type !== 'settings' || !view.interpretation?.dependsOn) return undefined;
+  const i = view.interpretation;
+  const picked = d.picks[view.id]?.[i.field];
+  const agent = view.change.fieldChanges.find((f) => f.field === i.field)?.to;
+  if (picked === undefined || picked !== agent) return undefined;
+  const base = all.find((v) => v.id === i.dependsOn);
+  if (!base) return undefined;
+  const c = d.choice[base.id];
+  return c === 'reject' || (c === 'approve' && settingLeft(base, d, 'due_at')) ? base : undefined;
+}
+
 /** One line that says what a change does, in the person's terms. */
 export function summarize(view: ChangeView, d: Decisions, timezone: string): string {
   switch (view.type) {
@@ -439,10 +464,17 @@ export function professorNote(
     return !!src && d.choice[id] === 'approve' && !setAside.includes(src) && !settingLeft(src, d, 'due_at');
   };
   const titleOf = (id: string) => [...views, ...setAside].find((x) => x.id === id)?.title ?? 'the change it goes with';
-  const outOfStep = (h: HunkView) =>
-    h.provenance.kind === 'follows' && !going(h.provenance.changeId)
-      ? ` (written to match ${titleOf(h.provenance.changeId)}, which isn't changing for now, so I'll line these up before anything goes live)`
-      : '';
+  const outOfStep = (h: HunkView) => {
+    if (h.provenance.kind !== 'follows' || going(h.provenance.changeId)) return '';
+    const src = views.find((x) => x.id === (h.provenance as { changeId: string }).changeId);
+    // Approved, but with its due date left: the rest of it is changing, only the date isn't.
+    const stays = src?.type === 'settings' && d.choice[src.id] === 'approve' && !setAside.includes(src)
+      ? effectiveSettings(src, d, timezone).find((s) => s.field === 'due_at')?.before
+      : undefined;
+    return stays
+      ? ` (written for ${src!.title}'s new due date, which stays ${stays} for now, so I'll line these up before anything goes live)`
+      : ` (written to match ${titleOf(h.provenance.changeId)}, which isn't changing for now, so I'll line these up before anything goes live)`;
+  };
   const NOUNS: Record<string, string> = { due_at: 'due date', points_possible: 'points', submission_types: 'way to submit' };
   for (const v of views) {
     if (d.choice[v.id] === 'reject') {
@@ -453,8 +485,11 @@ export function professorNote(
       const bits = effectiveSettings(v, d, timezone)
         .filter((s) => !settingLeft(v, d, s.field) && s.before !== s.after)
         .map((s) => {
-          if (s.field === 'due_at')
-            return `due ${s.after} (${s.before === 'No due date' ? 'it had no due date' : `it was ${s.before}`})`;
+          if (s.field === 'due_at') {
+            // Still a question above: don't state it as settled here.
+            const asking = v.interpretation?.field === 'due_at' && !('due_at' in (d.picks[v.id] ?? {}));
+            return `due ${s.after}${asking ? `, if that's the date you meant` : ''} (${s.before === 'No due date' ? 'it had no due date' : `it was ${s.before}`})`;
+          }
           if (s.field === 'points_possible') return `worth ${s.after} (it was ${lower(s.before)})`;
           if (s.field === 'submission_types') return `students will ${lower(s.after)} (they used to ${lower(s.before)})`;
           return `${lower(s.after)} (it was ${lower(s.before)})`;

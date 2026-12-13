@@ -39,7 +39,9 @@ import {
   leavesNothing,
   listJoin,
   staysAs,
+  stillPhrase,
   summarize,
+  guessShaky,
 } from '../model/review';
 import { CopyButton, DecisionControl, Flag, GHOST, KeepToggle, Note, Suggestion } from './parts';
 import { WholePage } from './WholePage';
@@ -174,14 +176,12 @@ function RowFlags({ view, all, decisions, timezone, sourceOn, revising, onCancel
   const flags: ReactNode[] = [];
   if (view.type === 'settings' && view.interpretation) {
     const picked = decisions.picks[view.id]?.[view.interpretation.field];
-    const agent = view.change.fieldChanges.find((f) => f.field === view.interpretation!.field)?.to;
-    const base = all.find((v) => v.id === view.interpretation!.dependsOn);
-    const leans = base && picked === agent && sourceOn(base.id) === false ? base.title : undefined;
+    const leans = guessShaky(view, all, decisions)?.title;
     flags.push(
       leans ? (
         <Flag key="guess" tone="amber" onClick={go}>
           <CalendarClock className="h-3 w-3" aria-hidden />
-          Due date leans on {leans}
+          Check the due date: {leans}’s isn’t moving
         </Flag>
       ) : typeof picked === 'string' ? (
         <Flag key="guess" tone="slate">
@@ -241,7 +241,7 @@ function RowFlags({ view, all, decisions, timezone, sourceOn, revising, onCancel
   else if (left.length > 0 && decisions.choice[view.id] === 'approve')
     flags.push(
       <Flag key="left" tone="slate">
-        Approved, with {listJoin(left.map((l) => `${l.label.toLowerCase()} left at ${l.before}`))}
+        Approved, {listJoin(left.map(stillPhrase))}
       </Flag>,
     );
   else if (!revising && flags.length === 0 && view.type !== 'delete' && needsALook(view).length === 0 && decisions.choice[view.id] === 'approve') {
@@ -404,7 +404,10 @@ function Interpretation({
   const confirmed = note.field in (decisions.picks[view.id] ?? {});
   const armed = !!decisions.armed[view.id];
   const picked = (decisions.picks[view.id]?.[note.field] as string | undefined) ?? agentValue;
-  const options = [{ value: agentValue, why: note.why, short: note.short, mine: true }, ...note.alternatives.map((a) => ({ ...a, mine: false }))];
+  const options = [
+    { value: agentValue, why: note.why, short: note.short, shortIfStays: note.shortIfStays, mine: true },
+    ...note.alternatives.map((a) => ({ ...a, mine: false })),
+  ];
   // My guess leans on Lab Report 1's new date. If that date isn't moving, say so.
   const base = all.find((v) => v.id === note.dependsOn);
   const baseStays =
@@ -412,7 +415,7 @@ function Interpretation({
       ? effectiveSettings(base, decisions, timezone).find((s) => s.field === 'due_at')?.before
       : undefined;
   // Confirmed or not, a guess whose reason is gone needs another look.
-  const shaky = !!baseStays && picked === agentValue;
+  const shaky = !!guessShaky(view, all, decisions);
   return (
     <div data-check={!confirmed || shaky || undefined}>
       <Note
@@ -431,7 +434,9 @@ function Interpretation({
         {/* Why first, then what to do. */}
         {baseStays && (
           <p className="mb-1 font-medium">
-            {base!.title}’s due date isn’t moving for now (it stays {baseStays}), so the earlier Wednesday may fit better.
+            {shaky && confirmed
+            ? `It stays ${baseStays}, so the earlier Wednesday may fit better.`
+            : `${base!.title}’s due date isn’t moving for now (it stays ${baseStays}), so the earlier Wednesday may fit better.`}
           </p>
         )}
         <p>
@@ -478,7 +483,7 @@ function Interpretation({
                 {formatDue(o.value, timezone)}
               </span>
               <span className="block text-xs text-neutral-600">
-                {o.mine ? `My guess · ${o.short}` : o.short}
+                {o.mine ? `My guess · ${baseStays ? o.shortIfStays : o.short}` : baseStays ? o.shortIfStays : o.short}
               </span>
             </button>
           ))}

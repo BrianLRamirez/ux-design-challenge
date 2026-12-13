@@ -98,10 +98,12 @@ export interface Interpretation {
   /** What the person said that left room for doubt. */
   quote: string;
   /** Other reasonable readings, as raw values for the field. */
-  alternatives: { value: string; why: string; short: string }[];
+  alternatives: { value: string; why: string; short: string; shortIfStays: string }[];
   why: string;
   /** The same reason, short enough for a half-width card. */
   short: string;
+  /** The same date, described for when the date it leans on isn't moving. */
+  shortIfStays: string;
   /** The change the guess leans on: if that one doesn't go ahead, the reasoning changes. */
   dependsOn?: string;
 }
@@ -120,7 +122,8 @@ export function interpretations(turn: AgentTurn): Interpretation[] {
       quote: 'due that Wednesday',
       why: 'the Wednesday before Lab Report 1’s new date',
       short: 'Before Lab Report 1’s new date',
-      alternatives: [{ value: weekBefore, why: 'the Wednesday of Lab Report 1’s old due week', short: 'Lab Report 1’s old due week' }],
+      shortIfStays: 'Week after Lab Report 1 is due',
+      alternatives: [{ value: weekBefore, why: 'the Wednesday of Lab Report 1’s old due week', short: 'Lab Report 1’s old due week', shortIfStays: 'Same week Lab Report 1 is due' }],
       dependsOn: assignment?.id,
     });
   }
