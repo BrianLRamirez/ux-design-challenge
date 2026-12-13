@@ -13,7 +13,8 @@ import {
   ShieldCheck,
   Sparkles,
   Trash2,
-} from 'lucide-react';
+  TrashType,
+} from './icons';
 import { type ReactNode, useId } from 'react';
 import { cn } from '@/lib/cn';
 import { formatDayLong, formatDue } from '../model/format';
@@ -67,7 +68,7 @@ export function ChangeRow(props: RowProps) {
   const choice = decisions.choice[view.id];
   const rejected = choice === 'reject';
   const isDelete = view.type === 'delete';
-  const Icon = view.type === 'settings' ? ICONS[view.noun] : view.type === 'page' ? FileText : Trash2;
+  const Icon = view.type === 'settings' ? ICONS[view.noun] : view.type === 'page' ? FileText : TrashType;
   const kindLabel =
     view.type === 'settings' ? `${view.noun} settings` : view.type === 'page' ? 'Page text' : 'Module';
   const uid = useId();
@@ -86,7 +87,7 @@ export function ChangeRow(props: RowProps) {
             rejected && 'bg-neutral-100 text-neutral-400',
           )}
         >
-          <Icon className="h-4 w-4" aria-hidden />
+          <Icon className="h-5 w-5" aria-hidden />
         </span>
         <div className="min-w-0 flex-1">
           <button
@@ -95,7 +96,7 @@ export function ChangeRow(props: RowProps) {
             aria-expanded={open}
             aria-controls={`${uid}-detail`}
             aria-describedby={`${uid}-summary`}
-            className="group inline-flex max-w-full items-baseline gap-x-2 rounded text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500"
+            className="group inline-flex max-w-full items-baseline gap-x-2 rounded-sm text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500"
           >
             <span
               id={`${uid}-title`}
@@ -288,7 +289,7 @@ function SettingsDetail({ view, all, decisions, timezone, onKeepHunk, onPick, so
   const fieldFrom = (f: string) => view.change.fieldChanges.find((c) => c.field === f)?.from;
   return (
     <div className="space-y-3">
-      <table className="w-full table-fixed overflow-hidden rounded-lg text-[13px] ring-1 ring-border">
+      <table className="w-full table-fixed overflow-hidden rounded-xl text-[13px] ring-1 ring-border">
         <thead className="bg-muted/50 text-left text-xs text-muted-foreground">
           <tr>
             <th scope="col" className="w-24 px-3 py-1.5 font-medium">Setting</th>
@@ -489,7 +490,7 @@ function Sentences({
   const rejected = decisions.choice[view.id] === 'reject';
   const off = new Map(mismatchesFor(view, decisions, sourceOn, !rejected).map((m) => [m.hunk.hunk.id, m]));
   return (
-    <div className="overflow-hidden rounded-lg ring-1 ring-border">
+    <div className="overflow-hidden rounded-xl ring-1 ring-border">
       {heading && (
         <p className="bg-muted/50 px-3 py-1.5 text-xs font-medium text-muted-foreground">{heading}</p>
       )}
@@ -635,7 +636,7 @@ function DeleteDetail({ view, decisions }: RowProps & { view: DeleteView }) {
   const items = view.change.items;
   return (
     <div className="space-y-2">
-      <div className="overflow-hidden rounded-lg bg-white ring-1 ring-red-200">
+      <div className="overflow-hidden rounded-xl bg-white ring-1 ring-red-200">
         <p className="border-b border-red-100 bg-red-50/60 px-3 py-1.5 text-xs font-medium text-red-800">
           Deleted with the module
         </p>

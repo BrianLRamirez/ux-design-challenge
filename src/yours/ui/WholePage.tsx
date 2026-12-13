@@ -1,4 +1,4 @@
-import { ChevronDown } from 'lucide-react';
+import { ChevronDown } from './icons';
 import { useState } from 'react';
 import { cn } from '@/lib/cn';
 import type { Decisions, PageView } from '../model/review';
@@ -18,7 +18,7 @@ export function WholePage({ view, decisions: given }: { view: PageView; decision
       ? { ...given, undone: Object.fromEntries(view.hunks.map((h) => [h.hunk.id, true])) }
       : given;
   return (
-    <div className="rounded-lg border">
+    <div className="overflow-hidden rounded-xl border">
       <button
         type="button"
         aria-expanded={open}
@@ -42,7 +42,7 @@ export function WholePage({ view, decisions: given }: { view: PageView; decision
                 aria-checked={clean === o.on}
                 onClick={() => setClean(o.on)}
                 className={cn(
-                  'bv-press rounded-md px-2 py-0.5',
+                  'bv-press rounded px-2 py-0.5',
                   clean === o.on ? 'bg-white font-medium text-neutral-900 shadow-sm ring-1 ring-border' : 'text-neutral-600 hover:text-foreground',
                 )}
               >

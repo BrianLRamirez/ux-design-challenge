@@ -1,4 +1,4 @@
-import { Trash2 } from 'lucide-react';
+import { Trash2 } from './icons';
 import { cn } from '@/lib/cn';
 import { plural, timezoneName } from '../model/format';
 import { type ChangeView, type Choice, type Decisions, type Tally, initialDecisions, listJoin, mismatchesFor, needsALook, notMoving, professorNote, saveLabel, tally } from '../model/review';
@@ -150,13 +150,13 @@ export function ProposalCard(p: Props) {
           <CopyButton
             text={professorNote(p.all.filter((v) => p.views.includes(v) || p.saved.includes(v)), p.decisions, p.course, p.timezone, p.all.filter((v) => !p.views.includes(v) && !p.saved.includes(v)))}
             label="Copy a note for the professor"
-            className="mr-1 h-8 rounded-md px-2 hover:bg-muted"
+            className="mr-1 h-8 rounded-lg px-2 hover:bg-muted"
           />
           {t.undecided > 0 && (
           <button
               type="button"
               onClick={p.onDismiss}
-              className="bv-press h-8 rounded-md px-3 text-xs text-neutral-600 hover:bg-muted hover:text-foreground"
+              className="bv-press h-8 rounded-lg px-3 text-xs text-neutral-600 hover:bg-muted hover:text-foreground"
             >
               {t.undecided < p.views.length ? `Dismiss ${t.undecided} undecided` : p.leftover ? 'Dismiss these' : 'Dismiss all'}
             </button>
@@ -177,7 +177,7 @@ export function ProposalCard(p: Props) {
             disabled={!canFinish}
             aria-describedby={canFinish ? undefined : 'bv-save-hint'}
             className={cn(
-              'bv-press inline-flex h-8 items-center gap-1.5 rounded-md px-3.5 text-xs font-semibold disabled:cursor-not-allowed disabled:bg-neutral-100 disabled:text-neutral-500',
+              'bv-press inline-flex h-8 items-center gap-1.5 rounded-lg px-3.5 text-xs font-semibold disabled:cursor-not-allowed disabled:bg-neutral-100 disabled:text-neutral-500',
               t.edits > 0 || t.deletes > 0 || !canFinish
                 ? 'bg-primary-700 text-white hover:bg-primary-800'
                 : 'bg-neutral-800 text-white hover:bg-neutral-900',

@@ -1,4 +1,4 @@
-import { AlertTriangle, CheckCircle2, CircleSlash, Download, Pencil, RotateCcw, Trash2, Undo2 } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, CircleSlash, Download, Pencil, RotateCcw, Trash2, Undo2 } from './icons';
 import { cn } from '@/lib/cn';
 import { type ChangeView, type Decisions, beforeAfterText, effectiveSettings, leftSettings, mismatchesFor, notMoving, settingLeft, summarize } from '../model/review';
 import { changedPhrase } from '../model/textDiff';
@@ -284,7 +284,7 @@ function RecordDetail({ label, what, children }: { label?: string; what: string;
         {open ? `Hide ${what}` : `Show ${what}`}
       </button>
       {open && (
-        <div className="bv-reveal mt-1.5 space-y-1.5 rounded-md bg-muted/50 px-3 py-2 text-[13px] leading-relaxed text-neutral-800">
+        <div className="bv-reveal mt-1.5 space-y-1.5 rounded-xl bg-muted/50 px-3 py-2 text-[13px] leading-relaxed text-neutral-800">
           {label && <p className="text-xs font-medium text-neutral-500">{label}:</p>}
           {children}
         </div>

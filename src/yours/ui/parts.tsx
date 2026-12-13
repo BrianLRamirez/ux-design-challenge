@@ -1,4 +1,4 @@
-import { Check, Clock, Copy, HelpCircle, X } from 'lucide-react';
+import { Check, Clock, Copy, HelpCircle, X } from './icons';
 import { type KeyboardEvent, type ReactNode, useState } from 'react';
 import { cn } from '@/lib/cn';
 import type { Choice } from '../model/review';
@@ -13,7 +13,7 @@ export function BevelMark({ className }: { className?: string }) {
   );
 }
 
-const CUT = 18;
+const CUT = 16;
 const CHAMFER = (n: number) => `polygon(${n}px 0, 100% 0, 100% 100%, 0 100%, 0 ${n}px)`;
 
 /**
@@ -30,10 +30,10 @@ export function BevelCard({
   return (
     <div className={cn('bv-enter relative', className)}>
       <div
-        className={cn('rounded-xl p-px', 'bg-neutral-300')}
+        className={cn('rounded-2xl p-px', 'bg-neutral-300')}
         style={{ clipPath: CHAMFER(CUT) }}
       >
-        <div className="overflow-hidden rounded-[11px] bg-card" style={{ clipPath: CHAMFER(CUT - 0.6) }}>
+        <div className="overflow-hidden rounded-2xl bg-card" style={{ clipPath: CHAMFER(CUT - 0.6) }}>
           {children}
         </div>
       </div>
@@ -92,7 +92,7 @@ export function DecisionControl({
       aria-label={`Decision for ${title}`}
       onKeyDown={move}
       // One width for every row's control, so the columns line up and nothing shifts.
-      className="inline-flex min-w-[16.75rem] rounded-lg border bg-muted/60 p-0.5"
+      className="inline-flex min-w-[16.75rem] rounded-lg border bg-muted/60 p-[3px]"
     >
       {options.map((o, i) => {
         const on = value === o.id && (o.id !== undefined || held);
@@ -105,7 +105,7 @@ export function DecisionControl({
             tabIndex={i === (current >= 0 && (value !== undefined || held) ? current : 0) ? 0 : -1}
             onClick={() => onChange(o.id)}
             className={cn(
-              'bv-press inline-flex h-7 flex-auto items-center justify-center gap-1 rounded-md px-2.5 text-xs font-medium whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary-500',
+              'bv-press inline-flex h-6 flex-auto items-center justify-center gap-1 rounded px-2.5 text-xs font-medium whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary-500',
               !on && 'text-neutral-600 hover:text-foreground',
               !on && o.id === 'approve' && waiting > 0 && 'bg-primary-50 text-primary-800 ring-1 ring-primary-200',
               on && o.id === 'approve' && (danger ? 'bg-red-600 text-white shadow-sm' : 'bg-primary-700 text-white shadow-sm'),
@@ -114,7 +114,7 @@ export function DecisionControl({
             )}
           >
             {o.id === 'approve' && waiting > 0 && !on ? (
-              <span className="h-1.5 w-1.5 rounded-full bg-amber-500" aria-hidden />
+              <span className="h-2 w-2 rounded-full bg-amber-500" aria-hidden />
             ) : (
               <o.Icon className="h-3.5 w-3.5" aria-hidden />
             )}
@@ -148,7 +148,7 @@ export function Note({
   className?: string;
 }) {
   return (
-    <div className={cn('rounded-lg border px-2.5 py-2 text-xs leading-snug', NOTE_TONES[tone], className)}>
+    <div className={cn('rounded-xl border px-3 py-2.5 text-xs leading-snug', NOTE_TONES[tone], className)}>
       <p className="flex items-center gap-1.5 font-medium">
         <Icon className="h-3.5 w-3.5 flex-shrink-0" aria-hidden />
         {label}
@@ -172,7 +172,7 @@ export function Flag({ tone, children, onClick }: { tone: keyof typeof NOTE_TONE
         // Facts are plain text; only what needs a decision from you gets a pill.
         tone === 'slate' && 'text-neutral-600 [&_svg]:text-neutral-500',
         tone === 'red' && 'font-medium text-red-700 [&_svg]:text-red-600',
-        tone === 'amber' && cn('rounded-full border px-2 py-0.5 font-medium', NOTE_TONES.amber),
+        tone === 'amber' && cn('h-6 rounded-xl border px-2 font-medium', NOTE_TONES.amber),
       )}
     >
       {children}
@@ -202,7 +202,7 @@ function Piece({ piece }: { piece: InlinePiece }) {
       </del>
     );
   return (
-    <ins className="rounded-sm bg-primary-50 px-0.5 text-primary-800 underline decoration-primary-500 decoration-[1.5px] underline-offset-[3px]">
+    <ins className="rounded bg-primary-50 px-0.5 text-primary-800 underline decoration-primary-500 decoration-[1.5px] underline-offset-[3px]">
       <span className="sr-only">Added: </span>
       {piece.text}
     </ins>
@@ -226,7 +226,7 @@ export function KeepToggle({
   undecided?: boolean;
 }) {
   return (
-    <div className={cn('inline-flex rounded-md border bg-muted/60 p-0.5 text-xs font-medium whitespace-nowrap', undecided && 'border-amber-300 ring-2 ring-amber-100')}>
+    <div className={cn('inline-flex rounded-lg border bg-muted/60 p-[3px] text-xs font-medium whitespace-nowrap', undecided && 'border-amber-300 ring-2 ring-amber-100')}>
       {[
         { on: true, label: labels[0] },
         { on: false, label: labels[1] },
