@@ -1,36 +1,50 @@
-# NOTES
+# Notes
 
-## What I changed and why
+I designed for the instructional designer carrying out a professor's request. They come to the review asking "did Bevel do what I asked, and nothing else?" The visual rules are in `src/yours/DESIGN.md`, and every label lives in `src/yours/model/copy.ts`. Outside `src/yours`, I only narrowed the chat's message box to the width of the chat.
 
-The review is one card in the chat instead of a modal. It reads like the person's own request, checked off. The visual rules and the fixed set of labels are in `src/yours/DESIGN.md` (labels live in one file, `model/copy.ts`). Outside `src/yours`, I only narrowed the shared message box to chat width.
+## Decisions
 
-- **One plain line per change** ("Worth: 50 points · Due: Fri, Feb 12 · Submitting: Upload a file"). Opening a change starts with **You asked**, quoting the person's own sentence, so they check the work against what they said.
-- **Settings show as Now / After. Text edits look like Google Docs suggestions**, showing only the sentences that change. The whole page is one click away, with changes marked or as students will see it.
-- **Each sentence says where it came from**: *Requested*, *Related to Lab Report 1*, or *Added by Bevel*. Any sentence or setting can be used or left as is, so "yes to the points, not the date yet" works.
-- **Every change gets Approve, Not yet or Reject.** Only a change that is entirely what was asked starts approved. If a change has a guess or an added sentence, pressing Approve opens it and asks about those first. "Not yet" holds a change back while the rest are saved, the way Natalie held one for the chair.
-- **The save says what it does**: "Saving keeps these in Bevel. Students see nothing until you send PSY 210 to Canvas." The record that follows lets any saved change be adjusted or undone until it goes to Canvas. It keeps a timed history and downloads as text for an accreditor.
+**The review stays in the chat as one card.** Today's modal covers the request the person is checking against. In the chat, the request sits right above the changes, and all four changes fit at 1280×720.
 
-## Whose needs came first, and the trade-offs
+**One line per change, from a fixed set of words.** A row reads "Worth: 50 points · Due: Fri, Feb 12, 11:59 PM". Every status, flag and button comes from one short list, so an engineer builds each state once and it works for any proposal. Transcript 1 showed a bare "8 changes" count confused people, so the header shows one mark per change, and each mark jumps to its row.
 
-I designed first for **the instructional designer carrying out a professor's request**, who asks "did it do what I asked, and nothing else?" Faculty come second. **Copy a note for the professor** writes the plan under fixed headings (To confirm, Changes, Not changing), with the open questions first.
+**Every change starts from the person's own words.** An open change quotes "You asked" first. Each value and sentence is tagged Requested, Related to Lab Report 1, or Added by Bevel. Nobody asked for "Email me for the link.", and the tag is how the person finds it.
 
-Trade-offs:
-- **More words than today's card.** Rows start collapsed, so all four fit at 1280×720.
-- **No "approve all".** The Save button names exactly what it does ("Save 3 changes and mark 1 module for deletion"), because transcript 1 shows how a bare count confuses.
-- **Deliberate keyboard.** Arrows move between Approve, Not yet and Reject, but only Space, Enter or a click chooses. That way nothing gets confirmed or deleted in passing.
-- **Quiet motion.** Presses scale to 0.97 and details ease in over 200ms. Movement is dropped under reduced motion.
+**Text edits look like Google Docs suggestions**, because the persona edits in Docs every day. Only changed sentences show, with the old wording struck through. Transcript 1 showed removed sentences get missed when the new page "looks fine on its own", so a removal always shows. The whole page is one click away.
+
+**Approve, Not yet, Reject.** Designers in the brief held items back to check with faculty, so Not yet keeps a change in the card while the rest are saved. A change starts approved only when it's exactly what was asked. A guess, an added sentence or a delete needs a look first.
+
+**Guesses are marked, with both options.** "Due that Wednesday" could mean Feb 10 or Feb 3, so the row says "Unconfirmed guess" and offers both dates. If the date it leans on changes later, the row says "Out of sync".
+
+**Color only where it means something.** Bevel's sky blue covers normal states. Amber means this needs you. Red is only for Delete and Reject. Don't delete is blue because keeping the module is the safe choice.
+
+**Saving says where it went.** People in the brief kept asking "have I sent anything to Canvas?" The footer reads "Saves in Bevel. Not sent to Canvas." After saving, the card becomes a record that opens with "Saved 3 changes" and "Not in Canvas yet", and any saved change can still be edited or undone.
+
+**The decisions can leave Bevel.** Note for the professor copies the plan under fixed headings, open questions first. The record downloads as text with a timed history, for accreditation.
+
+## How I checked it
+
+- Read all five tabs of the brief and both transcripts, and listed every quirk in the data.
+- Measured the layout at 1280×720 with every row closed and every row open.
+- Ran 25 scripted flows after each round, including hold, undo after save, a guess going out of sync, and keyboard only.
+- Scored each round on visual craft and on how well a designer new to agents could use it, then fixed that round's issues together.
+
+## Trade-offs
+
+- It uses more words than today's card, so rows start closed.
+- There's no "approve all". Each change gets its own press, and Save names the total.
+- Arrows move between options, and only Space, Enter or a click chooses, so nothing is deleted in passing.
+- Motion stays quiet. Presses scale to 0.97, details ease in under 300ms, and movement drops out under reduced motion.
 
 ## Data I handled on purpose
 
-- **Dates are in Central time**, the course's zone, and the shift is spelled out ("1 week later").
-- **"Due that Wednesday" is a guess.** The agent chose Feb 10, but the overview's "by Wednesday" points to Feb 3. Both dates are offered, with reasons.
-- **The page says "replace", but only 2 sentences change.** The Feb 5 → 12 edit wasn't asked for. It follows the Lab Report date, so the two are checked against each other, and a drift gets a one-click fix. The agent invented "Email me for the link.", so the review asks about it before it's saved.
-- **Side effects are named.** The Lab Report instructions were reworded to match the upload. The discussion prompt stays the same, and the review says so.
-- **The delete lists its three *(Fall 2026)* items** and says the spring items with the same names stay.
+- Dates show in Central time, the course's zone, with the shift spelled out ("1 week later").
+- The page edit says "replace", but only two sentences change, so only those show.
+- The overview's Feb 5 to Feb 12 edit wasn't asked for. It follows the Lab Report date, so the two are checked against each other.
+- The delete lists its three Fall 2026 items and says the spring items with the same names stay.
 
 ## With another day
 
-- Have the agent return *asked / follows / added / guessed* with each change, instead of computing it.
-- Test with designers on a messier batch, such as a long rewrite or 20 changes.
-- Let people edit a value in place, or ask Bevel to redo one change.
+- Have the agent return asked, related, added and guessed with each change.
+- Test with designers on a messier batch, such as 20 changes or a long rewrite.
 - Confirm whether deleting a Canvas module removes its items. Canvas usually keeps them, but the data says they go.
