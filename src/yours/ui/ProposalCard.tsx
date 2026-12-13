@@ -1,7 +1,7 @@
-import { Trash2 } from './icons';
+import { type IconType, StateApproved, StateDeleting, StateHeld, StateLeft, StateOpen, Trash2 } from './icons';
 import { cn } from '@/lib/cn';
 import { plural, timezoneName } from '../model/format';
-import { type ChangeView, type Choice, type Decisions, type Tally, initialDecisions, listJoin, mismatchesFor, needsALook, notMoving, professorNote, saveLabel, tally } from '../model/review';
+import { type ChangeView, type Choice, type Decisions, initialDecisions, leavesNothing, listJoin, mismatchesFor, needsALook, notMoving, professorNote, saveLabel, tally } from '../model/review';
 import { changedPhrase } from '../model/textDiff';
 import { ChangeRow } from './ChangeRow';
 import { BevelCard, BevelMark, CopyButton } from './parts';
@@ -69,11 +69,11 @@ export function ProposalCard(p: Props) {
                 ? t.undecided > 0
                   ? `${plural(t.undecided, 'change')} waiting on you.`
                   : 'You’ve decided these. Save when you’re ready.'
-                : `${plural(p.views.length, 'change')} to ${courseCode}. ${t.undecided === 0 ? 'You’ve decided each one; nothing is saved until you press Save.' : fresh ? readyLine(p.views) : `${t.undecided} still ${t.undecided === 1 ? 'needs' : 'need'} a look from you.`} Times are ${timezoneName(p.timezone)}.`}
+                : `${courseCode} · ${fresh && t.undecided > 0 ? readyLine(p.views) : `times in ${timezoneName(p.timezone).replace(/ time$/, '')}`}`}
             </p>
           </div>
         </div>
-        <TallyLine t={t} />
+        <Progress views={p.views} decisions={p.decisions} open={p.open} onToggleOpen={p.onToggleOpen} />
       </header>
 
       <div>
@@ -98,11 +98,8 @@ export function ProposalCard(p: Props) {
 
       <footer className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t px-4 py-3">
         <div className="min-w-0 flex-1 basis-96 text-xs leading-relaxed text-neutral-600">
-          <p>
-            <span className="font-medium text-neutral-900">Saving keeps these in Bevel.</span> Students see nothing until
-            you send {courseCode} to Canvas, a separate step.
-          </p>
-          {!(p.leftover && t.undecided === p.views.length) && <p>{afterSaveLine(p.views, p.decisions)}</p>}
+          {/* One line: the only thing Save needs explaining is where it goes. */}
+          <p>Saves in Bevel. Students see nothing until you send {courseCode} to Canvas.</p>
           {savedOff.map((m) => (
             <p key={m.hunk.hunk.id} className="font-medium text-amber-800">
               {m.kind === 'stale'
@@ -113,21 +110,9 @@ export function ProposalCard(p: Props) {
               </button>
             </p>
           ))}
-          {off.map((m) => {
+          {/* Out-of-step sentences inside a row are flagged on the row; only fixes that reach across rows show here. */}
+          {off.filter((m) => m.whole).map((m) => {
             const source = p.all.find((v) => v.id === m.sourceId)?.title ?? 'another change';
-            if (!m.whole)
-              return (
-                <p key={m.hunk.hunk.id} className="font-medium text-amber-800">
-                  1 sentence on {m.view.title} is out of step with {source}.{' '}
-                  <button
-                    type="button"
-                    onClick={() => !p.open.has(m.view.id) && p.onToggleOpen(m.view.id)}
-                    className="underline underline-offset-2 hover:text-amber-950"
-                  >
-                    {p.open.has(m.view.id) ? 'It’s marked above' : 'Show it'}
-                  </button>
-                </p>
-              );
             return (
               <p key={m.hunk.hunk.id} className="font-medium text-amber-800">
                 {m.kind === 'stale'
@@ -149,7 +134,7 @@ export function ProposalCard(p: Props) {
         <div className="ml-auto flex flex-shrink-0 items-center gap-2">
           <CopyButton
             text={professorNote(p.all.filter((v) => p.views.includes(v) || p.saved.includes(v)), p.decisions, p.course, p.timezone, p.all.filter((v) => !p.views.includes(v) && !p.saved.includes(v)))}
-            label="Copy a note for the professor"
+            label="Note for the professor"
             className="mr-1 h-8 rounded-lg px-2 hover:bg-muted"
           />
           {t.undecided > 0 && (
@@ -158,12 +143,12 @@ export function ProposalCard(p: Props) {
               onClick={p.onDismiss}
               className="bv-press h-8 rounded-lg px-3 text-xs text-neutral-600 hover:bg-muted hover:text-foreground"
             >
-              {t.undecided < p.views.length ? `Dismiss ${t.undecided} undecided` : p.leftover ? 'Dismiss these' : 'Dismiss all'}
+              {t.undecided < p.views.length ? 'Dismiss the rest' : 'Dismiss'}
             </button>
           )}
           {/* Save stays in place when there's nothing to save yet, so the footer doesn't jump. */}
           {!canFinish && (
-            <span id="bv-save-hint" className="text-xs text-neutral-600">
+            <span id="bv-save-hint" className="sr-only">
               {p.views.length === 1 && p.views[0].type === 'delete'
                 ? 'Choose Delete or Don’t delete first'
                 : p.views.length === 1
@@ -201,38 +186,70 @@ function readyLine(views: ChangeView[]): string {
   return `${ready} ${ready === 1 ? 'is' : 'are'} straight from your request; ${needs} need${needs === 1 ? 's' : ''} a look from you.`;
 }
 
-function afterSaveLine(views: ChangeView[], d: Decisions): string {
-  const named = (pred: (v: ChangeView) => boolean) => listJoin(views.filter(pred).map((v) => v.title));
-  const waiting = named((v) => d.choice[v.id] === undefined);
-  const notChanging = named((v) => d.choice[v.id] === 'reject' && v.type !== 'delete');
-  const moduleStays = views.find((v) => v.type === 'delete' && d.choice[v.id] === 'reject');
-  const bits = [
-    waiting && `Waiting here: ${waiting}.`,
-    notChanging && `Won’t change: ${notChanging}.`,
-    moduleStays && `“${moduleStays.title}” stays.`,
-  ].filter(Boolean);
-  return bits.length ? bits.join(' ') : 'You can undo any of them afterwards.';
-}
 
 /** Counts in the same words the buttons use. */
-function TallyLine({ t }: { t: Tally }) {
-  const items: { n: number; label: string; dot: string; text?: string }[] = [
-    { n: t.edits, label: 'to save', dot: 'bg-primary-600' },
-    { n: t.deletes, label: 'to delete', dot: 'bg-red-600' },
-    { n: t.undecided, label: 'not decided', dot: 'border-2 border-amber-500', text: 'font-medium text-amber-800' },
-    { n: t.skipped, label: 'rejected', dot: 'bg-neutral-400', text: 'text-neutral-600' },
-    { n: t.kept, label: 'not deleted', dot: 'bg-neutral-400', text: 'text-neutral-600' },
-  ];
+type Stand = { Icon: IconType; tone: string; label: string };
+
+/** Where one change stands, as the strip in the header shows it. */
+function standing(v: ChangeView, d: Decisions): Stand {
+  const c = d.choice[v.id];
+  if (c === 'approve' && v.type === 'delete') return { Icon: StateDeleting, tone: 'text-red-600', label: 'marked for deletion' };
+  if (c === 'approve' && !leavesNothing(v, d)) return { Icon: StateApproved, tone: 'text-primary-700', label: 'approved' };
+  if (c === 'approve' || c === 'reject') return { Icon: StateLeft, tone: 'text-neutral-400', label: v.type === 'delete' ? 'kept' : 'left as is' };
+  if (d.held?.[v.id]) return { Icon: StateHeld, tone: 'text-neutral-500', label: 'held for later' };
+  return { Icon: StateOpen, tone: 'text-amber-600', label: 'needs you' };
+}
+
+/**
+ * Progress the way a to-do list shows it: one mark per change, in the same order as the rows,
+ * and a count. Each mark jumps to its row, so "3 need you" is never a number to go hunting for.
+ */
+function Progress({
+  views,
+  decisions,
+  open,
+  onToggleOpen,
+}: {
+  views: ChangeView[];
+  decisions: Decisions;
+  open: Set<string>;
+  onToggleOpen: (id: string) => void;
+}) {
+  const decided = views.filter((v) => decisions.choice[v.id] !== undefined).length;
+  const jump = (id: string) => {
+    if (!open.has(id)) onToggleOpen(id);
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    window.setTimeout(() => document.querySelector(`[data-change="${id}"]`)?.scrollIntoView({ block: 'start', behavior: still ? 'auto' : 'smooth' }), 40);
+  };
   return (
-    <p className="flex items-center gap-3 text-xs" aria-live="polite">
-      {items
-        .filter((i) => i.n > 0)
-        .map((i) => (
-          <span key={i.label} className={cn('inline-flex items-center gap-1.5', i.text)}>
-            <span className={cn('h-2 w-2 rounded-full', i.dot)} aria-hidden />
-            <span key={i.n} className="bv-count">{i.n}</span> {i.label}
-          </span>
-        ))}
-    </p>
+    <div className="flex items-center gap-2">
+      <ol className="flex items-center" aria-label="Where each change stands">
+        {views.map((v) => {
+          const s = standing(v, decisions);
+          return (
+            <li key={v.id}>
+              <button
+                type="button"
+                onClick={() => jump(v.id)}
+                title={`${v.title}: ${s.label}`}
+                aria-label={`${v.title}: ${s.label}. Go to it.`}
+                className="bv-press flex h-7 w-7 items-center justify-center rounded-lg hover:bg-muted"
+              >
+                <s.Icon className={cn('h-[18px] w-[18px]', s.tone)} aria-hidden />
+              </button>
+            </li>
+          );
+        })}
+      </ol>
+      <p className="text-xs text-neutral-700 tabular-nums" aria-live="polite">
+        {decided === views.length ? (
+          'All decided'
+        ) : (
+          <>
+            <span className="font-medium text-neutral-900">{decided}</span> of {views.length} decided
+          </>
+        )}
+      </p>
+    </div>
   );
 }

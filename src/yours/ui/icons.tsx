@@ -7,6 +7,8 @@ import {
   ChatsCircle,
   Check as PCheck,
   CheckCircle as PCheckCircle,
+  CircleDashed,
+  MinusCircle,
   ClipboardText,
   Clock as PClock,
   Copy as PCopy,
@@ -63,6 +65,13 @@ export const Sparkles = as(Sparkle, 'fill');
 export const Trash2 = as(PTrash);
 export const Undo2 = as(ArrowUUpLeft);
 export const X = as(PX);
+
+// Where each change stands, in the card's progress strip
+export const StateApproved = as(PCheckCircle, 'fill');
+export const StateDeleting = as(PTrash, 'fill');
+export const StateLeft = as(MinusCircle, 'fill');
+export const StateHeld = as(PClock, 'fill');
+export const StateOpen = as(CircleDashed, 'bold');
 
 // Change types: what kind of thing in the course each change touches
 export const ClipboardList = as(ClipboardText, 'duotone');

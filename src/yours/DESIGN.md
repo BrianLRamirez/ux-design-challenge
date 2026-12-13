@@ -6,15 +6,16 @@ tokens in `src/index.css`. Where a reason is my inference, it says *inferred*.
 
 ## Surfaces
 
-**Cards stay flat: one 1px neutral border, no gradients, no tinted headers. The one decorative touch is the cut corner, the bevel the company is named for.**
+**Cards stay flat: one 1px neutral border, no gradients, no tinted headers, and four equal corners. The brand lives in the Bevel mark and the voice, not in the card's shape.**
 Why: depth and translucency are kept for things that float over content.
+<!-- 2026-12-13, MZ asked why the card started with a cut top-left corner. Its only reason was decoration, and it broke the radius scale, so it's gone. -->
 <!-- 2026-10-26, Lumeria: "cards stay flat"; glass only on floating layers, "please keep the translucent layer consistent" -->
 
 **Four levels of container, each one step smaller in radius, all on a 4px grid:**
 
 | Level | What | Radius | Surface |
 | --- | --- | --- | --- |
-| 1 | The card, the message box | 16 | White, 1px neutral-300 border; the card keeps its 16px cut corner |
+| 1 | The card, the message box | 16 | White, 1px neutral-300 border |
 | 2 | Panels inside a row: settings table, sentences, whole page, notes, record detail | 12 | White, 1px border-border; only an attention note gets a tint |
 | 3 | Controls: buttons, segmented controls, date choices, type icons | 8 | Muted fill or white |
 | 4 | Segments inside a control, inline marks | 4 | White chip with a thin ring |
@@ -22,6 +23,15 @@ Why: depth and translucency are kept for things that float over content.
 Pills (the "waiting on you" flags) are 24px tall with a 12px radius. A segmented control's inset is 4px (3px padding plus its 1px border), so its 8px corner and the 4px segment inside stay concentric.
 Why: MZ asked for every radius on a multiple of 4 and one clear hierarchy, so you can tell what holds what from its corners alone.
 <!-- 2026-12-13, MZ: "make sure all radii and corners are of multiple of 4px… a visual hierarchy should be there (VERY VERY IMPORTANT)" -->
+
+**Progress reads like a to-do list: one mark per change, in row order, and "N of 4 decided". No legend of colored dots.**
+Each mark is the state's icon (approved, marked for deletion, left as is, held, needs you) and jumps to its row.
+Why: "1 to save · 3 not decided" made people decode two counts and then hunt for the rows. MZ: "these content info… doesn't look nice… see how Claude Code does it."
+
+**The footer is one line and the buttons. Anything else in it must need a fix.**
+Why: MZ: "too much info in bottom… we don't want a lot of words."
+
+**Segmented options preview themselves on hover: a white chip with a thin ring, tinted in the color that choice would take. Pressing scales to 0.97; there is no grey pressed state.**
 
 **One icon family: Phosphor. Bold weight for glyphs in text, duotone for the change-type icons.**
 Why: the stock line icons read thin and generic next to 12–13px text. MZ: "these icons suck".
