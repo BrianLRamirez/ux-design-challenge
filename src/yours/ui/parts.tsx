@@ -3,6 +3,7 @@ import { type KeyboardEvent, type ReactNode, useState } from 'react';
 import { cn } from '@/lib/cn';
 import type { Choice } from '../model/review';
 import { type InlinePiece, inlineEdit } from '../model/textDiff';
+import { ACTION } from '../model/copy';
 
 /** Bevel's mark: a square with its top-left corner cut, as in the logo. */
 export function BevelMark({ className }: { className?: string }) {
@@ -49,7 +50,7 @@ export function DecisionControl({
 }) {
   const options: { id: Choice; label: string; Icon: typeof Check }[] = [
     { id: 'approve', label: labels.approve, Icon: danger ? Trash2 : Check },
-    { id: undefined, label: 'Not yet', Icon: Clock },
+    { id: undefined, label: ACTION.hold, Icon: Clock },
     { id: 'reject', label: labels.reject, Icon: X },
   ];
   const current = options.findIndex((o) => o.id === value);
@@ -209,7 +210,7 @@ export function KeepToggle({
   onChange,
   disabled,
   undecided,
-  labels = ['Use this', 'Leave as is'],
+  labels = [ACTION.use, ACTION.leave],
 }: {
   /** What the two choices say, e.g. "Add it" / "Don't add" for a new sentence. */
   labels?: [string, string];
@@ -266,7 +267,7 @@ export function CopyButton({ text, label, className }: { text: string; label: st
       <span className="grid justify-items-start text-left">
         <span className={cn('col-start-1 row-start-1', done && 'invisible')}>{label}</span>
         <span className={cn('col-start-1 row-start-1', !done && 'invisible')} aria-live="polite">
-          {done ? 'Copied' : ''}
+          {done ? ACTION.copied : ''}
         </span>
       </span>
     </button>

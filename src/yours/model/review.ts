@@ -1,3 +1,4 @@
+import { ACTION, FLAG, LINE, TAG, outOfSyncWith } from './copy';
 /**
  * The review's view model: everything the UI shows, derived once from the agent's turn, plus
  * the shape of the person's decisions.
@@ -223,15 +224,6 @@ export function leftSettings(view: ChangeView, d: Decisions, timezone: string) {
     .filter((s) => settingLeft(view, d, s.field));
 }
 
-/** A setting left as is, said the way a person would: "still due Fri, Feb 5", "still worth 100 points". */
-export function stillPhrase(l: { field: string; label: string; before: string }): string {
-  const lower = l.before.charAt(0).toLowerCase() + l.before.slice(1);
-  if (l.field === 'due_at') return l.before === 'No due date' ? 'still no due date' : `still due ${l.before}`;
-  if (l.field === 'points_possible') return l.before === 'Ungraded' ? 'still ungraded' : `still worth ${lower}`;
-  if (l.field === 'submission_types') return `students still ${lower}`;
-  return `${l.label.toLowerCase()} still ${lower}`;
-}
-
 /**
  * A confirmed date guess whose reason is gone: it leaned on another change's new date, and that
  * date is definitely not moving (rejected, or its due date left as is).
@@ -250,59 +242,31 @@ export function guessShaky(view: ChangeView, all: ChangeView[], d: Decisions): C
 
 /** One line that says what a change does, in the person's terms. */
 export function summarize(view: ChangeView, d: Decisions, timezone: string): string {
+  // One template for every change: "Label: value" for settings, counts for text, items for a delete.
   switch (view.type) {
     case 'settings': {
       const parts = effectiveSettings(view, d, timezone)
         .filter((s) => !settingLeft(view, d, s.field))
-        .map((s) => {
-        // A guess stays marked as one until the person picks a date.
-        const guess = view.interpretation?.field === s.field && !(s.field in (d.picks[view.id] ?? {})) ? ' (my guess)' : '';
-        if (s.field === 'due_at') return s.after === 'No due date' ? 'no due date' : `due ${s.after}${guess}`;
-        if (s.field === 'submission_types') return `students ${s.after.toLowerCase()}`;
-        return s.after.charAt(0).toLowerCase() + s.after.slice(1);
-      });
+        .map((s) => `${s.label}: ${s.after}`);
       const kept = keptHunks(view, d).length;
-      if (kept > 0) parts.push(view.noun === 'Assignment' ? 'instructions reworded to match' : 'prompt reworded');
-      if (parts.length === 0) return 'Nothing changes';
-      const text = parts.join(' · ');
-      return text.charAt(0).toUpperCase() + text.slice(1);
+      if (kept > 0) parts.push(`${view.noun === 'Assignment' ? 'Instructions' : 'Prompt'}: ${plural(kept, 'edit')}`);
+      return parts.length ? parts.join(' · ') : TAG.unchanged;
     }
     case 'page': {
       const kept = keptHunks(view, d);
-      if (kept.length === 0) return 'Nothing on the page changes';
+      if (kept.length === 0) return TAG.unchanged;
       const changed = kept.filter((h) => h.hunk.before !== '').length;
       const added = kept.length - changed;
-      const what = [
-        changed > 0 ? `${plural(changed, 'sentence')} change${changed === 1 ? 's' : ''}` : '',
-        added > 0 ? `${added} ${added === 1 ? 'is' : 'are'} added` : '',
-      ]
-        .filter(Boolean)
-        .join(', ');
-      return `${what}. The rest stays word for word.`;
+      return [changed ? plural(changed, 'edit') : '', added ? plural(added, 'addition') : ''].filter(Boolean).join(' · ');
     }
-    case 'delete': {
-      const kinds = view.change.items.map((i) => ITEM_NOUNS[i.type]);
-      return `Removes the module and the ${plural(kinds.length, 'item')} in it: ${listJoin(kinds)}`;
-    }
+    case 'delete':
+      return plural(view.change.items.length, 'item');
   }
 }
 
-/** What a turned-down change leaves in place, in the same shape as its summary. */
-export function staysAs(view: ChangeView, d: Decisions, timezone: string): string {
-  switch (view.type) {
-    case 'settings': {
-      const parts = effectiveSettings(view, d, timezone).map((s) => {
-        if (s.field === 'due_at') return s.before === 'No due date' ? 'no due date' : `due ${s.before}`;
-        if (s.field === 'submission_types') return `students ${s.before.toLowerCase()}`;
-        return s.before.charAt(0).toLowerCase() + s.before.slice(1);
-      });
-      return parts.length ? `Stays ${parts.join(' · ')}` : 'Stays as it is';
-    }
-    case 'page':
-      return 'The page stays word for word';
-    case 'delete':
-      return 'The module and everything in it stay';
-  }
+/** A rejected change keeps everything as it is. */
+export function staysAs(): string {
+  return TAG.unchanged;
 }
 
 export const ITEM_NOUNS: Record<string, string> = {
@@ -319,63 +283,47 @@ export function listJoin(items: string[]): string {
 }
 
 /** Plain-text before/after for one change, to paste into an email to faculty or keep. */
-export function beforeAfterText(view: ChangeView, d: Decisions, timezone: string, made = true, decided = true): string {
+export function beforeAfterText(view: ChangeView, d: Decisions, timezone: string, made = true, _decided = true): string {
+  // Same tags as the screen, in brackets. One line per setting or sentence: "Label: before → after [tag]".
+  void _decided;
   const lines: string[] = [];
-  const keptByFor = (id: string) =>
-    !made ? '' : !decided ? '; not decided yet' : d.reviewed[id] ? '; used by you' : '; approved by you with the change';
-  const sentences = (v: SettingsView | PageView, indent: string) => {
+  const sentences = (v: SettingsView | PageView) => {
     for (const h of v.hunks) {
-      const where = h.hunk.section ? ` (under “${h.hunk.section}”)` : '';
-      if (made && d.undone[h.hunk.id]) {
-        lines.push(
-          h.hunk.before
-            ? `${indent}Left as is${where}: Bevel suggested “${h.hunk.after || '(remove it)'}”${decided ? '; you kept the original' : ''}`
-            : `${indent}Not added${where}: Bevel suggested adding “${h.hunk.after}”`,
-        );
-        continue;
-      }
-      const origin =
-        h.provenance.kind === 'asked'
-          ? 'from your request'
-          : h.provenance.kind === 'follows'
-            ? `${h.provenance.reason.replace(/^I /, 'Bevel ')}, not in the request${keptByFor(h.hunk.id)}`
-            : `added by Bevel, not in the request${keptByFor(h.hunk.id)}`;
+      const where = h.hunk.section ? `${h.hunk.section}: ` : '';
+      const before = h.hunk.before ? `"${h.hunk.before}"` : '(none)';
+      const after = h.hunk.after ? `"${h.hunk.after}"` : '(none)';
+      const origin = h.provenance.kind === 'asked' ? TAG.requested : h.provenance.kind === 'follows' ? TAG.related : TAG.added;
       lines.push(
-        `${indent}Before${where}: ${h.hunk.before || '(nothing)'}`,
-        `${indent}After:  ${h.hunk.after || '(removed)'}  [${origin}]`,
+        made && d.undone[h.hunk.id]
+          ? `  ${where}${before} [${TAG.notApplied}: ${after}]`
+          : `  ${where}${before} → ${after} [${origin}]`,
       );
     }
   };
   switch (view.type) {
     case 'settings': {
-      lines.push(`${view.title} (${view.noun.toLowerCase()})`);
+      lines.push(`${view.title} · ${view.noun}`);
       const picks = d.picks[view.id] ?? {};
       const agent = describeSettingsAsProposed(view, timezone);
       effectiveSettings(view, d, timezone).forEach((s, i) => {
-        if (settingLeft(view, d, s.field)) {
-          lines.push(`  ${s.label}: ${s.before}, left as is [Bevel suggested ${agent[i]?.after}; you kept the original]`);
+        if (made && settingLeft(view, d, s.field)) {
+          lines.push(`  ${s.label}: ${s.before} [${TAG.notApplied}: ${agent[i]?.after}]`);
           return;
         }
-        const overridden = s.field in picks && agent[i]?.after !== s.after;
-        const guessed = view.interpretation?.field === s.field && !overridden;
-        const confirmed = s.field in picks;
-        const tag = overridden
-          ? ` [your pick; Bevel suggested ${agent[i].after}]`
-          : guessed
-            ? ` [Bevel’s reading of “${view.interpretation?.quote}”${confirmed ? ', confirmed by you' : ', not yet confirmed'}]`
-            : '';
+        const guess = view.interpretation?.field === s.field;
+        const tag = guess ? ` [${s.field in picks ? TAG.confirmed : TAG.guess}]` : '';
         lines.push(`  ${s.label}: ${s.before} → ${s.after}${tag}`);
       });
-      sentences(view, '  ');
+      sentences(view);
       break;
     }
     case 'page':
-      lines.push(`${view.title} (page)`);
-      sentences(view, '  ');
+      lines.push(`${view.title} · Page`);
+      sentences(view);
       break;
     case 'delete':
-      lines.push(`Delete module “${view.title}” (can’t be undone once sent to Canvas), with:`);
-      for (const i of view.change.items) lines.push(`  - ${i.title} (${i.type})`);
+      lines.push(`${view.title} · Module [${FLAG.permanent}]`);
+      for (const i of view.change.items) lines.push(`  ${TAG.deleted}: ${i.title} (${i.type})`);
       break;
   }
   return lines.join('\n');
@@ -386,16 +334,9 @@ function describeSettingsAsProposed(view: SettingsView, timezone: string): Setti
 }
 
 export function saveLabel(t: Tally): string {
-  const { edits, deletes } = t;
-  if (edits === 0 && deletes === 0) {
-    const no = t.skipped + t.kept;
-    if (no === 0) return 'Nothing approved yet';
-    return t.undecided > 0 ? `Save ${no === 1 ? 'answer' : `${no} answers`}` : 'Finish without changes';
-  }
-  const parts: string[] = [];
-  if (edits > 0) parts.push(`Save ${plural(edits, 'change')}`);
-  if (deletes > 0) parts.push(edits > 0 ? `delete ${deletes}` : `Mark ${plural(deletes, 'module')} for deletion`);
-  return parts.join(' · ');
+  // One template: Save, with how many changes it makes. Deletes count as changes.
+  const n = t.edits + t.deletes;
+  return n > 0 ? `${ACTION.save} ${plural(n, 'change')}` : ACTION.save;
 }
 
 /**
@@ -450,115 +391,70 @@ export function professorNote(
   d: Decisions,
   course: string,
   timezone: string,
-  /** Changes already turned down, undone or set aside: named so the professor doesn't assume them done. */
+  /** Changes already rejected, undone or set aside: listed so the professor doesn't assume them done. */
   setAside: ChangeView[] = [],
 ): string {
-  const lower = (t: string) => t.charAt(0).toLowerCase() + t.slice(1);
-  const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
-  const paras: string[] = [];
-  const questions: string[] = [];
-  const notDoing = [...setAside];
-  // A sentence written to match another change, saved while that change isn't going ahead:
-  // said out loud, so the professor never gets two dates without a word about it.
-  // Part of the plan: approved, or still undecided (the note describes undecided changes as planned).
+  // Fixed sections and one line template per item, with the same tags as the screen.
+  const confirm: string[] = [];
+  const changes: string[] = [];
+  const notChanging = setAside.map((v) => v.title);
+  // Part of the plan: approved, or still undecided (undecided changes are described as planned).
   const going = (id: string) => {
     const src = views.find((x) => x.id === id);
     return !!src && !setAside.includes(src) && d.choice[id] !== 'reject' && !settingLeft(src, d, 'due_at');
   };
-  const titleOf = (id: string) => [...views, ...setAside].find((x) => x.id === id)?.title ?? 'the change it goes with';
-  const outOfStep = (h: HunkView) => {
-    if (h.provenance.kind !== 'follows' || going(h.provenance.changeId)) return '';
-    const src = views.find((x) => x.id === (h.provenance as { changeId: string }).changeId);
-    // Approved, but with its due date left: the rest of it is changing, only the date isn't.
-    const stays = src?.type === 'settings' && d.choice[src.id] === 'approve' && !setAside.includes(src)
-      ? effectiveSettings(src, d, timezone).find((s) => s.field === 'due_at')?.before
-      : undefined;
-    return stays
-      ? ` (this assumes ${src!.title} moves to ${leftSettings(src!, d, timezone).find((l) => l.field === 'due_at')?.suggested}; it stays ${stays} for now, so I'll line these up before anything goes live)`
-      : ` (written to match ${titleOf(h.provenance.changeId)}, which isn't changing for now, so I'll line these up before anything goes live)`;
+  const titleOf = (id: string) => [...views, ...setAside].find((x) => x.id === id)?.title ?? '';
+  const sentence = (v: ChangeView, h: HunkView) => {
+    const where = h.hunk.section ? ` · ${h.hunk.section}` : '';
+    const sync =
+      h.provenance.kind === 'follows' && h.provenance.changeId !== v.id && !going(h.provenance.changeId)
+        ? ` [${outOfSyncWith(titleOf(h.provenance.changeId))}]`
+        : '';
+    return `- ${v.title}${where}: ${h.hunk.before ? `"${h.hunk.before}"` : '(none)'} → ${h.hunk.after ? `"${h.hunk.after}"` : '(none)'}${sync}`;
   };
-  const NOUNS: Record<string, string> = { due_at: 'due date', points_possible: 'points', submission_types: 'way to submit' };
   for (const v of views) {
     if (d.choice[v.id] === 'reject') {
-      notDoing.push(v);
+      notChanging.push(v.title);
+      continue;
+    }
+    if (v.type === 'delete') {
+      const ask = d.choice[v.id] === undefined;
+      (ask ? confirm : changes).push(
+        `- ${v.title}: ${ACTION.delete.toLowerCase()}, with ${plural(v.change.items.length, 'item')}${ask ? '?' : ''} [${FLAG.permanent}]${v.namesakes.length ? ` · ${TAG.notAffected}: ${v.namesakes.join(', ')}` : ''}`,
+      );
       continue;
     }
     if (v.type === 'settings') {
-      const bits = effectiveSettings(v, d, timezone)
-        .filter((s) => !settingLeft(v, d, s.field) && s.before !== s.after)
-        .map((s) => {
-          if (s.field === 'due_at') {
-            // Still a question above: don't state it as settled here.
-            const asking = v.interpretation?.field === 'due_at' && !('due_at' in (d.picks[v.id] ?? {}));
-            return `due ${s.after} (${s.before === 'No due date' ? 'it had no due date' : `it was ${s.before}`})${asking ? `, if that's the date you meant` : ''}`;
-          }
-          if (s.field === 'points_possible') return `worth ${s.after} (it was ${lower(s.before)})`;
-          if (s.field === 'submission_types') return `students will ${lower(s.after)} (they used to ${lower(s.before)})`;
-          return `${lower(s.after)} (it was ${lower(s.before)})`;
-        });
-      const reworded = keptHunks(v, d).length > 0;
-      // Something the professor asked for that isn't happening yet is a question for them, not a footnote.
-      for (const l of leftSettings(v, d, timezone))
-        questions.push(`You asked for ${v.title}'s ${NOUNS[l.field] ?? l.label.toLowerCase()} to be ${l.suggested}. I've left it at ${l.before} for now: is that still what you want?`);
-      if (bits.length === 0 && !reworded) continue;
-      // The title on its own line: titles carry their own colons ("Week 3 Discussion: Ethics…").
-      const body = [bits.length ? `${cap(listJoin(bits))}.` : '', reworded ? `The ${v.noun === 'Assignment' ? 'instructions' : 'prompt'} will read differently to match:` : '']
-        .filter(Boolean)
-        .join(' ');
-      paras.push(`${v.title}\n${body}${quoteHunks(keptHunks(v, d))}`);
-      const i = v.interpretation;
-      if (i && !(i.field in (d.picks[v.id] ?? {}))) {
-        const f = v.change.fieldChanges.find((c) => c.field === i.field);
-        const read = (x: unknown) => describeSetting(i.field, f?.from, x, timezone).after;
-        // Each date with its reason, so the professor can answer without opening anything. If the
-        // date the reasons lean on isn't moving, the reasons don't hold: give the dates plainly.
-        const leans = i.dependsOn && !going(i.dependsOn);
-        const options = leans
-          ? [read(f?.to), ...i.alternatives.map((a) => read(a.value))]
-          : [`${read(f?.to)} (${i.why})`, ...i.alternatives.map((a) => `${read(a.value)} (${a.why})`)];
-        questions.push(`For ${v.title}, "${i.quote}": did you mean ${options.join(' or ')}? I'll hold it until you confirm.`);
-      }
-    } else if (v.type === 'page') {
-      // Every sentence that will actually be saved, so the note matches the page.
-      const kept = keptHunks(v, d);
-      if (kept.length === 0) continue;
-      paras.push(`On the ${v.title} page:${quoteHunks(kept, outOfStep)}`);
-      const added = kept.filter((h) => h.provenance.kind === 'unasked' && !d.reviewed[h.hunk.id]);
-      for (const h of added) questions.push(`Bevel also added "${h.hunk.after}" to ${v.title}. You didn't mention it: should it stay?`);
-      for (const h of v.hunks)
-        if (h.provenance.kind === 'unasked' && d.undone[h.hunk.id] && !h.hunk.before)
-          questions.push(`Bevel suggested adding "${h.hunk.after}" to ${v.title}. I've left it out for now: do you want something like it there?`);
-    } else {
-      const kinds = v.change.items.map((i) => ITEM_NOUNS[i.type].replace(/^an? /, ''));
-      const spring = v.namesakes.length ? ` The spring ${listJoin(v.namesakes)} are separate and stay.` : '';
-      // Still undecided: ask rather than announce.
-      if (d.choice[v.id] === undefined)
-        questions.push(`OK to delete the old "${v.title}" module? Its ${listJoin(kinds)} go with it, and that can't be undone once it's in Canvas.${spring}`);
-      else paras.push(`The old "${v.title}" module will be deleted, with its ${listJoin(kinds)}.${spring}`);
+      const picks = d.picks[v.id] ?? {};
+      const asProposed = describeSettingsAsProposed(v, timezone);
+      effectiveSettings(v, d, timezone).forEach((s, n) => {
+        const i = v.interpretation;
+        if (settingLeft(v, d, s.field)) confirm.push(`- ${v.title} · ${s.label}: ${asProposed[n]?.after}? [${TAG.notApplied}; ${s.before} for now]`);
+        else if (i?.field === s.field && !(s.field in picks)) {
+          const f = v.change.fieldChanges.find((c) => c.field === i.field);
+          const read = (x: unknown) => describeSetting(i.field, f?.from, x, timezone).after;
+          confirm.push(`- ${v.title} · ${s.label}: ${[read(f?.to), ...i.alternatives.map((a) => read(a.value))].join(' or ')}? You asked: "${i.quote}" [${TAG.guess}: ${read(f?.to)}]`);
+        } else if (s.before !== s.after) {
+          const shaky = i?.field === s.field ? guessShaky(v, [...views, ...setAside], d) : undefined;
+          changes.push(`- ${v.title} · ${s.label}: ${s.before} → ${s.after}${shaky ? ` [${outOfSyncWith(shaky.title)}]` : ''}`);
+        }
+      });
+    }
+    for (const h of keptHunks(v, d)) {
+      if (h.provenance.kind === 'unasked' && !d.reviewed[h.hunk.id]) confirm.push(`${sentence(v, h)}? [${TAG.added}]`);
+      else changes.push(sentence(v, h));
     }
   }
-  const code = course.split(':')[0];
-  const out = [`Hi,\n\nHere's what I'm planning to change in ${code}. Times are ${timezoneName(timezone)}.`];
-  if (questions.length) out.push(`Two quick questions first:\n${questions.map((q) => `- ${q}`).join('\n')}`.replace('Two quick questions', questions.length === 1 ? 'One quick question' : `${['Two', 'Three', 'Four', 'Five'][questions.length - 2] ?? questions.length} quick questions`));
-  out.push(...paras);
-  if (notDoing.length)
-    out.push(`Leaving ${listJoin(notDoing.map((v) => (v.type === 'delete' ? `the old "${v.title}" module` : v.title)))} as ${notDoing.length === 1 ? 'it is' : 'they are'} for now. Tell me if you'd like to go ahead after all.`);
-  out.push('Nothing is live for students yet. Let me know if anything looks off.');
-  // One apostrophe style in the email: data strings use curly ones.
+  const section = (title: string, lines: string[]) => (lines.length ? [`${title}\n${lines.join('\n')}`] : []);
+  const out = [
+    `${course.split(':')[0]} · ${timezoneName(timezone)}`,
+    ...section('To confirm', confirm),
+    ...section('Changes', changes),
+    ...section('Not changing', notChanging.map((t) => `- ${t}`)),
+    `${LINE.notInCanvas}.`,
+  ];
+  // One apostrophe style: data strings use curly ones.
   return out.join('\n\n').replace(/’/g, "'");
-}
-
-function quoteHunks(hunks: HunkView[], outOfStep: (h: HunkView) => string = () => ''): string {
-  return hunks
-    .map(
-      (h) =>
-        (!h.hunk.after
-          ? `\n- Taken out: "${h.hunk.before}"`
-          : h.hunk.before
-            ? `\n- "${h.hunk.before}" becomes "${h.hunk.after}"`
-            : `\n- New: "${h.hunk.after}"`) + outOfStep(h),
-    )
-    .join('');
 }
 
 /** Put one change's decisions back to an earlier snapshot, leaving the others alone. */
@@ -595,15 +491,3 @@ export function restoreChange(views: ChangeView[], id: string, d: Decisions, sna
   };
 }
 
-/** Why a linked sentence would be wrong: the other change isn't happening, or its date stays. */
-export function notMoving(views: ChangeView[], d: Decisions, sourceId: string, timezone: string): string {
-  const v = views.find((x) => x.id === sourceId);
-  if (!v) return 'the change it goes with isn’t happening';
-  // Not decided (or set aside): the other change isn't saved, so its old date still stands.
-  if (d.choice[sourceId] === undefined) {
-    const was = v.type !== 'settings' ? undefined : effectiveSettings(v, d, timezone).find((s) => s.field === 'due_at')?.before;
-    return was ? `${v.title} isn’t saved and is still due ${was}` : `${v.title} isn’t saved`;
-  }
-  const due = leftSettings(v, d, timezone).find((l) => l.field === 'due_at');
-  return due ? `${v.title}’s due date stays ${due.before}` : `${v.title} isn’t changing`;
-}

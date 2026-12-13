@@ -4,11 +4,10 @@ import {
   ChevronDown,
   ClipboardList,
   CornerDownRight,
-  Eye,
   FileText,
   Link2,
   Check,
-  ListChecks,
+  Pencil,
   MessagesSquare,
   ShieldCheck,
   Sparkles,
@@ -17,7 +16,7 @@ import {
 } from './icons';
 import { type ReactNode, useId } from 'react';
 import { cn } from '@/lib/cn';
-import { formatDayLong, formatDue } from '../model/format';
+import { formatDue } from '../model/format';
 import {
   type ChangeView,
   type Choice,
@@ -29,22 +28,19 @@ import {
   beforeAfterText,
   effectiveSettings,
   keptHunks,
-  needsALook,
   mismatchesFor,
-  notMoving,
   openChecks,
   type Mismatch,
   settingLeft,
   leftSettings,
   leavesNothing,
-  listJoin,
   staysAs,
-  stillPhrase,
   summarize,
   guessShaky,
 } from '../model/review';
 import { CopyButton, DecisionControl, Flag, GHOST, KeepToggle, Note, Suggestion } from './parts';
 import { WholePage } from './WholePage';
+import { ACTION, FLAG, LINE, TAG, outOfSyncWith, relatedTo } from '../model/copy';
 
 export interface RowProps {
   view: ChangeView;
@@ -114,12 +110,12 @@ export function ChangeRow(props: RowProps) {
             </span>
             <span className="text-xs text-muted-foreground">{kindLabel}</span>
             <span className="inline-flex items-center gap-0.5 self-center text-xs text-primary-700">
-              {open ? 'Hide' : 'Details'}
+              {open ? ACTION.hide : ACTION.details}
               <ChevronDown className={cn('bv-chevron h-3.5 w-3.5', open && 'rotate-180')} aria-hidden />
             </span>
           </button>
           <p id={`${uid}-summary`} className={cn('text-[13px] leading-5', rejected ? 'text-muted-foreground' : 'text-neutral-700')}>
-            <span>{rejected ? staysAs(view, decisions, timezone) : summarize(view, decisions, timezone)}</span>
+            <span>{rejected ? staysAs() : summarize(view, decisions, timezone)}</span>
           </p>
           <RowFlags {...props} />
         </div>
@@ -130,7 +126,7 @@ export function ChangeRow(props: RowProps) {
             onChange={onChoice}
             held={!!decisions.held?.[view.id] && !decisions.armed[view.id]}
             danger={isDelete}
-            labels={isDelete ? { approve: 'Delete', reject: 'Don’t delete' } : { approve: 'Approve', reject: 'Reject' }}
+            labels={isDelete ? { approve: ACTION.delete, reject: ACTION.keepModule } : { approve: ACTION.approve, reject: ACTION.reject }}
             waiting={decisions.armed[view.id] ? openChecks(view, decisions).length : 0}
             noHold={props.revising}
           />
@@ -143,31 +139,10 @@ export function ChangeRow(props: RowProps) {
           {view.type === 'settings' && <SettingsDetail {...props} view={view} />}
           {view.type === 'page' && <PageDetail {...props} view={view} />}
           {view.type === 'delete' && <DeleteDetail {...props} view={view} />}
-          <div className="mt-3 flex items-center justify-between gap-4">
-            {/* What stays the same rides on this last line, so an open row holds three blocks. */}
-            <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-              {view.type === 'settings' && view.published && (
-                <>
-                  <Eye className="h-3.5 w-3.5" aria-hidden />
-                  Visible to students once it’s in Canvas
-                </>
-              )}
-              {view.type === 'settings' && view.hunks.length === 0 && (
-                <>
-                  {view.published ? ' · ' : ''}
-                  The {view.noun === 'Assignment' ? 'instructions stay' : 'discussion prompt stays'} the same
-                </>
-              )}
-              {view.type === 'page' && view.body.sameStructure && (
-                <>
-                  <ListChecks className="h-3.5 w-3.5" aria-hidden />
-                  Headings, lists and links stay the same
-                </>
-              )}
-            </p>
+          <div className="mt-3 flex justify-end">
             <CopyButton
               text={beforeAfterText(view, decisions, timezone, true, decisions.choice[view.id] !== undefined)}
-              label={view.type === 'delete' ? 'Copy what’s deleted' : 'Copy before and after'}
+              label={ACTION.copy}
             />
           </div>
         </div>
@@ -176,104 +151,73 @@ export function ChangeRow(props: RowProps) {
   );
 }
 
-/** Flags under the summary: why this one wants a look, before anything is opened. */
+/**
+ * Flags under the summary: the fixed set in FLAG, at most one of each, in one order. Amber asks
+ * for a look and opens the row; slate only tells.
+ */
 function RowFlags({ view, all, decisions, timezone, sourceOn, revising, onCancelRevising, open, onToggleOpen }: RowProps) {
   const go = open ? undefined : onToggleOpen;
+  const choice = decisions.choice[view.id];
   const flags: ReactNode[] = [];
-  if (view.type === 'settings' && view.interpretation) {
-    const picked = decisions.picks[view.id]?.[view.interpretation.field];
-    const leans = guessShaky(view, all, decisions)?.title;
+  if (revising)
+    // Cancel sits here, since editing scrolls the card's header out of view.
     flags.push(
-      leans ? (
-        <Flag key="guess" tone="amber" onClick={go}>
-          <CalendarClock className="h-3 w-3" aria-hidden />
-          Check the due date: {leans}’s isn’t moving
-        </Flag>
-      ) : typeof picked === 'string' ? (
-        <Flag key="guess" tone="slate">
-          <CalendarClock className="h-3 w-3" aria-hidden />
-          Due date confirmed: {formatDue(picked, timezone)}
-        </Flag>
-      ) : (
-        <Flag key="guess" tone="amber" onClick={go}>
-          <CalendarClock className="h-3 w-3" aria-hidden />
-          Check the due date: I had to guess
-        </Flag>
-      ),
+      <Flag key="editing" tone="slate">
+        <Pencil className="h-3 w-3" aria-hidden />
+        {FLAG.editing}
+        <button type="button" onClick={onCancelRevising} className={cn(GHOST, '-my-0.5 mx-0 ml-0.5 font-medium text-primary-700 hover:text-primary-900')}>
+          {ACTION.cancel}
+        </button>
+      </Flag>,
     );
-  }
-  if (view.type !== 'delete') {
-    const kept = keptHunks(view, decisions);
-    const added = kept.filter((h) => h.provenance.kind === 'unasked').length;
-    const addedOpen = view.hunks.some((h) => h.provenance.kind === 'unasked' && !decisions.reviewed[h.hunk.id]);
-    if (added > 0)
-      flags.push(
-        !addedOpen ? (
-          <Flag key="added" tone="slate">
-            <Sparkles className="h-3 w-3" aria-hidden />
-            {added === 1 ? 'Using 1 sentence I added' : `Using ${added} sentences I added`}
-          </Flag>
-        ) : (
-          <Flag key="added" tone="amber" onClick={go}>
-            <Sparkles className="h-3 w-3" aria-hidden />
-            {added === 1 ? 'Check 1 sentence I added' : `Check ${added} sentences I added`}
-          </Flag>
-        ),
-      );
-    const off = mismatchesFor(view, decisions, sourceOn);
-    if (off.length > 0)
-      flags.push(
-        <Flag key="stale" tone="amber" onClick={go}>
-          <AlertTriangle className="h-3 w-3" aria-hidden />
-          {off.length === 1 ? '1 sentence out of step' : `${off.length} sentences out of step`} with{' '}
-          {all.find((v) => v.id === off[0].sourceId)?.title ?? 'another change'}
-        </Flag>,
-      );
-  }
+  if (view.type === 'settings' && view.interpretation && !(view.interpretation.field in (decisions.picks[view.id] ?? {})))
+    flags.push(
+      <Flag key="guess" tone="amber" onClick={go}>
+        <CalendarClock className="h-3 w-3" aria-hidden />
+        {FLAG.guess}
+      </Flag>,
+    );
+  if (view.type !== 'delete' && view.hunks.some((h) => h.provenance.kind === 'unasked' && !decisions.reviewed[h.hunk.id]))
+    flags.push(
+      <Flag key="added" tone="amber" onClick={go}>
+        <Sparkles className="h-3 w-3" aria-hidden />
+        {FLAG.added}
+      </Flag>,
+    );
+  const off = view.type === 'delete' ? [] : mismatchesFor(view, decisions, sourceOn);
+  const other = guessShaky(view, all, decisions)?.title ?? (off[0] && all.find((v) => v.id === off[0].sourceId)?.title);
+  if (other)
+    flags.push(
+      <Flag key="sync" tone="amber" onClick={go}>
+        <AlertTriangle className="h-3 w-3" aria-hidden />
+        {outOfSyncWith(other)}
+      </Flag>,
+    );
   if (view.type === 'delete')
     flags.push(
       <Flag key="perm" tone="red">
         <AlertTriangle className="h-3 w-3" aria-hidden />
-        Permanent once sent to Canvas
+        {FLAG.permanent}
       </Flag>,
     );
-  const left = leftSettings(view, decisions, timezone);
-  if (decisions.choice[view.id] === 'approve' && leavesNothing(view, decisions))
+  if (choice === 'approve' && leavesNothing(view, decisions))
     flags.push(
       <Flag key="empty" tone="amber">
-        You’ve left everything as is, so saving changes nothing here
+        {FLAG.empty}
       </Flag>,
     );
-  else if (left.length > 0 && decisions.choice[view.id] === 'approve')
+  else if (
+    choice === 'approve' &&
+    (leftSettings(view, decisions, timezone).length > 0 ||
+      (view.type !== 'delete' && view.hunks.some((h) => h.provenance.kind !== 'unasked' && decisions.undone[h.hunk.id])))
+  )
     flags.push(
-      <Flag key="left" tone="slate">
-        Approved, {listJoin(left.map(stillPhrase))}
+      <Flag key="partial" tone="slate">
+        {FLAG.partial}
       </Flag>,
     );
-  else if (!revising && flags.length === 0 && view.type !== 'delete' && needsALook(view).length === 0 && decisions.choice[view.id] === 'approve') {
-    // Said plainly when the change goes a little past the request, so "matches" never hides a rewording.
-    const reworded = keptHunks(view, decisions).some((h) => h.provenance.kind === 'follows');
-    const extra = view.type === 'settings' ? (view.noun === 'Assignment' ? 'reworded instructions' : 'a reworded prompt') : 'a sentence to match';
-    flags.push(
-      <Flag key="ready" tone="slate">
-        <Check className="h-3 w-3" aria-hidden />
-        {reworded ? `Your request, plus ${extra}` : 'Matches your request'}
-      </Flag>,
-    );
-  }
-  if (revising)
-    // Cancel sits here too, since adjusting scrolls the card's header out of view.
-    flags.push(
-      <Flag key="revising" tone="slate">
-        <Check className="h-3 w-3" aria-hidden />
-        Saved. What you change here replaces it when you save again.
-        <button type="button" onClick={onCancelRevising} className={cn(GHOST, '-my-0.5 mx-0 ml-0.5 font-medium text-primary-700 hover:text-primary-900')}>
-          Cancel
-        </button>
-      </Flag>,
-    );
-  // Open, the details say all of this; only the adjusting note (with its Cancel) stays.
-  const shown = open || decisions.choice[view.id] === 'reject' ? flags.filter((f) => (f as { key?: string }).key === 'revising') : flags;
+  // Open, the details say all of this; only the editing flag (with its Cancel) stays.
+  const shown = open || choice === 'reject' ? flags.filter((f) => (f as { key?: string }).key === 'editing') : flags;
   // A closed row keeps its flag line even when it's empty, so choosing never moves the row's
   // controls out from under the pointer.
   if (shown.length === 0) return open ? null : <div className="mt-1 h-6" aria-hidden />;
@@ -287,7 +231,7 @@ function RowFlags({ view, all, decisions, timezone, sourceOn, revising, onCancel
 function Asked({ clause }: { clause: string }) {
   return (
     <figure className="mb-3 border-l-2 border-primary-300 pl-2.5">
-      <figcaption className="text-xs font-medium text-neutral-500">You asked</figcaption>
+      <figcaption className="text-xs font-medium text-neutral-500">{LINE.youAsked}</figcaption>
       <blockquote className="text-[13px] leading-5 text-neutral-600 italic">“{clause}”</blockquote>
     </figure>
   );
@@ -306,7 +250,7 @@ function SettingsDetail({ view, all, decisions, timezone, onKeepHunk, onPick, so
           <tr>
             <th scope="col" className="w-24 px-3 py-2 font-medium">Setting</th>
             <th scope="col" className="w-40 px-3 py-2 font-medium">Now</th>
-            <th scope="col" className="px-3 py-2 font-medium">{rejected ? 'Stays' : 'After you save'}</th>
+            <th scope="col" className="px-3 py-2 font-medium">After</th>
             {!rejected && (
               <th scope="col" className="w-48 px-3 py-2 text-right font-medium">
                 <span className="sr-only">Keep or leave this setting</span>
@@ -326,23 +270,22 @@ function SettingsDetail({ view, all, decisions, timezone, onKeepHunk, onPick, so
                 <th scope="row" className="px-3 py-2 text-left font-normal text-muted-foreground">{s.label}</th>
                 <td className="px-3 py-2 text-neutral-500">{s.before}</td>
                 <td className={cn('px-3 py-2 font-medium', (rejected || left) && 'font-normal text-muted-foreground')}>
-                  {rejected ? s.before : left ? (
-                    <>
-                      Stays as it is
-                      {/* Date only, on one line: the time never changes, and a wrap here would move the row. */}
-                      <span className="ml-2 text-xs whitespace-nowrap">
-                        I suggested <s className="decoration-neutral-400">{asked?.after.replace(/, \d{1,2}:\d{2}\s?[AP]M$/, '')}</s>
-                      </span>
-                    </>
+                  {rejected ? (
+                    s.before
+                  ) : left ? (
+                    // Kept as it is: the suggestion struck through, one tag, on one line so the row holds still.
+                    <span className="whitespace-nowrap">
+                      <s className="decoration-neutral-400">{asked?.after}</s>
+                      <span className="ml-2 text-xs">{TAG.notApplied}</span>
+                    </span>
                   ) : guess ? (
                     <>
                       <span className="font-normal text-neutral-600">{s.after}</span>
-                      <span className="ml-2 text-xs font-normal text-amber-800">My guess</span>
+                      <span className="ml-2 text-xs font-normal text-amber-800">{TAG.guess}</span>
                     </>
                   ) : (
                     s.after
                   )}
-                  {s.note && !rejected && !left && <span className="ml-2 text-xs font-normal text-muted-foreground">{s.note}</span>}
                 </td>
                 {!rejected && (
                   <td className="px-3 py-1.5">
@@ -364,27 +307,25 @@ function SettingsDetail({ view, all, decisions, timezone, onKeepHunk, onPick, so
       {view.interpretation && <Interpretation view={view} all={all} decisions={decisions} timezone={timezone} onPick={onPick} />}
 
       {!rejected && settingLeft(view, decisions, 'submission_types') && keptHunks(view, decisions).length > 0 && (
-        <Note tone="amber" Icon={AlertTriangle} label="The instructions no longer match.">
-          You kept the old way to submit, but the reworded instructions below still describe the new one.{' '}
+        <Note tone="amber" Icon={AlertTriangle} label={outOfSyncWith(lines.find((l) => l.field === 'submission_types')?.label ?? '')}>
           <button
             type="button"
             onClick={() => keptHunks(view, decisions).forEach((h) => onKeepHunk(h.hunk.id, false))}
             className="bv-press font-medium underline underline-offset-2"
           >
-            Leave the instructions as is too
+            {ACTION.leaveToo}
           </button>
         </Note>
       )}
 
       {view.hunks.length > 0 ? (
         <Sentences
-          heading={view.noun === 'Assignment' ? 'Instructions students read' : 'Prompt students read'}
+          heading={view.noun === 'Assignment' ? 'Instructions' : 'Prompt'}
           view={view}
           all={all}
           decisions={decisions}
           onKeep={onKeepHunk}
           sourceOn={sourceOn}
-          timezone={timezone}
         />
       ) : null}
 
@@ -409,56 +350,24 @@ function Interpretation({
   if (!note) return null;
   const agentValue = view.change.fieldChanges.find((f) => f.field === note.field)?.to as string;
   const confirmed = note.field in (decisions.picks[view.id] ?? {});
-  const armed = !!decisions.armed[view.id];
   const picked = (decisions.picks[view.id]?.[note.field] as string | undefined) ?? agentValue;
-  const options = [
-    { value: agentValue, why: note.why, short: note.short, shortIfStays: note.shortIfStays, mine: true },
-    ...note.alternatives.map((a) => ({ ...a, mine: false })),
-  ];
-  // My guess leans on Lab Report 1's new date. If that date isn't moving, say so.
-  const base = all.find((v) => v.id === note.dependsOn);
-  const baseStays =
-    base?.type === 'settings' && (decisions.choice[base.id] !== 'approve' || settingLeft(base, decisions, 'due_at'))
-      ? effectiveSettings(base, decisions, timezone).find((s) => s.field === 'due_at')?.before
-      : undefined;
-  // Confirmed or not, a guess whose reason is gone needs another look.
-  const shaky = !!guessShaky(view, all, decisions);
+  const options = [{ value: agentValue, mine: true }, ...note.alternatives.map((a) => ({ value: a.value, mine: false }))];
+  const shaky = guessShaky(view, all, decisions);
   return (
-    <div data-check={!confirmed || shaky || undefined}>
+    <div data-check={!confirmed || !!shaky || undefined}>
       <Note
         tone={confirmed && !shaky ? 'slate' : 'amber'}
         Icon={CalendarClock}
-        label={
-          shaky && confirmed
-            ? `${base!.title}’s date isn’t moving, so check this date`
-            : !confirmed
-              ? `I had to guess what “${note.quote}” means`
-              : picked === agentValue
-                ? 'You confirmed my guess'
-                : `You picked a different date. My guess was ${formatDayLong(agentValue, timezone)}.`
-        }
+        label={shaky ? outOfSyncWith(shaky.title) : confirmed ? TAG.confirmed : FLAG.guess}
       >
-        {/* Why first, then what to do. */}
-        {baseStays && (
-          <p className="mb-1 font-medium">
-            {shaky && confirmed
-            ? `It stays ${baseStays}, so the earlier Wednesday may fit better.`
-            : `${base!.title}’s due date isn’t moving for now (it stays ${baseStays}), so the earlier Wednesday may fit better.`}
-          </p>
-        )}
+        {/* The words that left room for doubt, then the readings. */}
         <p>
-          {confirmed
-            ? shaky
-              ? 'Keep it, or switch to the earlier Wednesday:'
-              : 'You can still change it:'
-            : armed
-              ? 'Pick the one the professor meant and I’ll approve this.'
-              : 'Pick the one the professor meant.'}
+          {LINE.youAsked}: “{note.quote}”
         </p>
         <div
           className="mt-2 grid grid-cols-2 gap-2"
           role="radiogroup"
-          aria-label="Due date for the discussion"
+          aria-label={view.interpretation?.field === note.field ? effectiveSettings(view, decisions, timezone).find((l) => l.field === note.field)?.label : undefined}
           onKeyDown={(e) => {
             const step = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0;
             if (!step) return;
@@ -491,9 +400,7 @@ function Interpretation({
                 {confirmed && picked === o.value && <Check className="h-3.5 w-3.5 text-primary-700" aria-hidden />}
                 {formatDue(o.value, timezone)}
               </span>
-              <span className="block text-xs text-neutral-600">
-                {o.mine ? `My guess · ${baseStays ? o.shortIfStays : o.short}` : baseStays ? o.shortIfStays : o.short}
-              </span>
+              {o.mine && <span className="block text-xs text-neutral-600">{TAG.guess}</span>}
             </button>
           ))}
         </div>
@@ -510,9 +417,7 @@ function Sentences({
   decisions,
   onKeep,
   sourceOn,
-  timezone,
 }: {
-  timezone: string;
   sourceOn: RowProps['sourceOn'];
   heading?: string;
   view: SettingsView | PageView;
@@ -536,8 +441,7 @@ function Sentences({
             rejected={rejected}
             mismatch={off.get(h.hunk.id)}
             reviewed={!!decisions.reviewed[h.hunk.id]}
-            followsTitle={followsTitle(h, all)}
-            staleWhy={off.get(h.hunk.id) ? cap(notMoving(all, decisions, off.get(h.hunk.id)!.sourceId, timezone)) : undefined}
+            followsTitle={followsTitle(h, all, view.id)}
             onKeep={(k) => onKeep(h.hunk.id, k)}
           />
         ))}
@@ -554,9 +458,7 @@ function SentenceRow({
   onKeep,
   reviewed,
   rejected,
-  staleWhy,
 }: {
-  staleWhy?: string;
   /** The whole change is turned down: every sentence stays, nothing to choose here. */
   rejected: boolean;
   reviewed: boolean;
@@ -569,7 +471,7 @@ function SentenceRow({
   return (
     <li className="px-3 py-2.5" data-check={(h.provenance.kind === 'unasked' && !reviewed) || undefined}>
       {/* The caption sits above, so the toggle lines up with the sentence it answers. */}
-      {h.hunk.section && <p className="text-xs text-muted-foreground">Under “{h.hunk.section}”</p>}
+      {h.hunk.section && <p className="text-xs text-muted-foreground">{h.hunk.section}</p>}
       <div className="flex items-start gap-3">
         <div className="min-w-0 flex-1">
           {kept ? (
@@ -577,15 +479,13 @@ function SentenceRow({
               <p className="text-[14px] leading-6">
                 <Suggestion before={h.hunk.before} after={h.hunk.after} />
               </p>
-              <Origin h={h} reviewed={reviewed} stale={mismatch?.kind === 'stale'} source={followsTitle} />
+              <Origin h={h} reviewed={reviewed} source={followsTitle} />
             </>
           ) : (
             <>
               {h.hunk.before && <p className="text-[14px] leading-6">{h.hunk.before}</p>}
               <p className="mt-1 text-xs text-neutral-600">
-                {rejected ? 'You rejected this change, so this ' : ''}
-                {h.hunk.before ? (rejected ? 'stays as it is. I suggested: ' : 'Stays as it is. I suggested: ') : rejected ? 'isn’t added. I suggested: ' : 'Not added. I suggested: '}
-                <del className="decoration-neutral-400">{h.hunk.after}</del>
+                {TAG.notApplied}: <del className="decoration-neutral-400">{h.hunk.after}</del>
               </p>
             </>
           )}
@@ -594,16 +494,14 @@ function SentenceRow({
               <AlertTriangle className="mt-[3px] h-3.5 w-3.5 flex-shrink-0" aria-hidden />
               {/* Text and its fix wrap together, so a second line starts under the text, not the icon. */}
               <span>
-                {mismatch.kind === 'stale'
-                  ? `${staleWhy ?? 'The change this goes with isn’t happening'}, so this would be wrong.`
-                  : `${followsTitle ?? 'The change this goes with'} is changing, so this would be out of date.`}{' '}
+                {outOfSyncWith(followsTitle ?? '')}{' '}
                 {!rejected && (
                   <button
                     type="button"
                     onClick={() => onKeep(mismatch.kind === 'missing')}
                     className="underline underline-offset-2 hover:text-amber-950"
                   >
-                    {mismatch.kind === 'stale' ? 'Leave this sentence as is' : 'Update this sentence too'}
+                    {mismatch.kind === 'stale' ? ACTION.leave : ACTION.matchToo}
                   </button>
                 )}
               </span>
@@ -617,7 +515,7 @@ function SentenceRow({
               kept={kept}
               onChange={onKeep}
               undecided={h.provenance.kind === 'unasked' && !reviewed}
-              labels={h.hunk.before ? undefined : ['Add it', 'Don’t add']}
+              labels={h.hunk.before ? undefined : [ACTION.add, ACTION.skip]}
             />
           </div>
         )}
@@ -626,47 +524,33 @@ function SentenceRow({
   );
 }
 
-function Origin({ h, reviewed, stale, source }: { h: HunkView; reviewed: boolean; stale?: boolean; source?: string }) {
+/** Where a sentence came from, as one of three tags. */
+function Origin({ h, reviewed, source }: { h: HunkView; reviewed: boolean; source?: string }) {
   const p = h.provenance;
-  if (p.kind === 'asked')
-    return (
-      <p className="mt-1 flex items-start gap-1.5 text-xs leading-5 text-neutral-500">
-        <CornerDownRight className="mt-[3px] h-3.5 w-3.5 flex-shrink-0" aria-hidden />
-        From your request
-      </p>
-    );
-  if (p.kind === 'follows')
-    return (
-      <p className="mt-1 flex items-start gap-1.5 text-xs leading-5 text-neutral-600">
-        <Link2 className="mt-[3px] h-3.5 w-3.5 flex-shrink-0" aria-hidden />
-        {/* Out of step, "matches" would contradict the warning below: say what it was written for. */}
-        {stale ? `Follows my suggestion for ${source ?? 'another change'}` : `Follows your request · ${p.short}`}
-      </p>
-    );
-  if (reviewed)
-    return (
-      <p className="mt-1 flex items-start gap-1.5 text-xs leading-5 text-neutral-600">
-        <Sparkles className="mt-[3px] h-3.5 w-3.5 flex-shrink-0" aria-hidden />
-        I added this, and you chose to keep it.
-      </p>
-    );
+  const [Icon, text, tone] =
+    p.kind === 'asked'
+      ? [CornerDownRight, TAG.requested, 'text-neutral-500']
+      : p.kind === 'follows'
+        ? [Link2, source ? relatedTo(source) : TAG.related, 'text-neutral-500']
+        : [Sparkles, TAG.added, reviewed ? 'text-neutral-500' : 'font-medium text-amber-800'];
   return (
-    <p className="mt-1 flex items-start gap-1.5 text-xs leading-5 font-medium text-amber-800">
-      <Sparkles className="mt-[3px] h-3.5 w-3.5 flex-shrink-0" aria-hidden />
-      I added this; you didn’t ask for it. Add it, or leave the page as it was?
+    <p className={cn('mt-1 flex items-start gap-1.5 text-xs leading-5', tone)}>
+      <Icon className="mt-[3px] h-3.5 w-3.5 flex-shrink-0" aria-hidden />
+      {text}
     </p>
   );
 }
 
-function followsTitle(h: HunkView, all: ChangeView[]): string | undefined {
+/** The other change a sentence follows; none when it follows its own change. */
+function followsTitle(h: HunkView, all: ChangeView[], own: string): string | undefined {
   const p = h.provenance;
-  return p.kind === 'follows' ? all.find((v) => v.id === p.changeId)?.title : undefined;
+  return p.kind === 'follows' && p.changeId !== own ? all.find((v) => v.id === p.changeId)?.title : undefined;
 }
 
-function PageDetail({ view, all, decisions, onKeepHunk, sourceOn, timezone }: RowProps & { view: PageView }) {
+function PageDetail({ view, all, decisions, onKeepHunk, sourceOn }: RowProps & { view: PageView }) {
   return (
     <div className="space-y-3">
-      <Sentences view={view} all={all} decisions={decisions} onKeep={onKeepHunk} sourceOn={sourceOn} timezone={timezone} />
+      <Sentences view={view} all={all} decisions={decisions} onKeep={onKeepHunk} sourceOn={sourceOn} />
       <WholePage view={view} decisions={decisions} />
     </div>
   );
@@ -678,7 +562,7 @@ function DeleteDetail({ view }: RowProps & { view: DeleteView }) {
     <div className="space-y-3">
       <div className="overflow-hidden rounded-xl bg-white ring-1 ring-red-200">
         <p className="border-b border-red-100 bg-red-50/60 px-3 py-1.5 text-xs font-medium text-red-800">
-          Deleted with the module
+          {TAG.deleted}
         </p>
         <ul className="divide-y divide-red-50">
           {items.map((item) => {
@@ -697,22 +581,18 @@ function DeleteDetail({ view }: RowProps & { view: DeleteView }) {
         </ul>
       </div>
       {view.namesakes.length > 0 && (
-        <p className="flex items-start gap-1.5 text-xs text-neutral-700 [&_svg]:text-primary-600">
-          <ShieldCheck className="mt-px h-3.5 w-3.5 flex-shrink-0" aria-hidden />
+        <p className="flex items-start gap-1.5 text-xs leading-5 text-neutral-700 [&_svg]:text-primary-600">
+          <ShieldCheck className="mt-[3px] h-3.5 w-3.5 flex-shrink-0" aria-hidden />
           <span>
-            <strong className="font-medium">Your spring {view.namesakes.join(' and ')} aren’t touched.</strong> They have
-            similar names, but they’re in Week 3: Experimental Design and are the ones being updated above.
+            <span className="font-medium">{TAG.notAffected}:</span> {view.namesakes.join(', ')}
           </span>
         </p>
       )}
-      <p className="flex items-start gap-1.5 text-xs text-red-800">
-        <AlertTriangle className="mt-px h-3.5 w-3.5 flex-shrink-0" aria-hidden />
-        <span>
-          <strong className="font-medium">Can’t be undone once sent.</strong> Work students handed in to these goes too.
-        </span>
+      <p className="flex items-start gap-1.5 text-xs leading-5 font-medium text-red-800">
+        <AlertTriangle className="mt-[3px] h-3.5 w-3.5 flex-shrink-0" aria-hidden />
+        {FLAG.permanent}
       </p>
     </div>
   );
 }
 
-const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);

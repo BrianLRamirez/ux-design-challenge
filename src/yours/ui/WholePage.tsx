@@ -4,6 +4,7 @@ import { cn } from '@/lib/cn';
 import type { Decisions, PageView } from '../model/review';
 import type { DiffLine } from '../model/textDiff';
 import { GHOST, Suggestion } from './parts';
+import { ACTION } from '../model/copy';
 
 /**
  * The whole page, with the changes marked like suggestions so nothing taken out is missed, or
@@ -25,7 +26,7 @@ export function WholePage({ view, decisions: given }: { view: PageView; decision
         onClick={() => setOpen((v) => !v)}
         className={cn(GHOST, 'gap-0.5 text-primary-700 hover:text-primary-900')}
       >
-        {open ? 'Hide the whole page' : 'Read the whole page'}
+        {ACTION.wholePage}
         <ChevronDown className={cn('bv-chevron h-3.5 w-3.5', open && 'rotate-180')} aria-hidden />
       </button>
       {open && (
@@ -33,8 +34,8 @@ export function WholePage({ view, decisions: given }: { view: PageView; decision
           <div className="border-b px-3 py-2">
           <div role="radiogroup" aria-label="How to show the page" className="inline-flex rounded-lg border bg-muted/60 p-[3px] text-xs">
             {[
-              { on: false, label: 'With changes marked' },
-              { on: true, label: 'As students will see it' },
+              { on: false, label: ACTION.changesMarked },
+              { on: true, label: ACTION.studentView },
             ].map((o) => (
               <button
                 key={o.label}

@@ -2,17 +2,17 @@
 
 ## What I changed and why
 
-The review is one card in the chat instead of a modal. It reads like the person's own request, checked off. The visual rules are in `src/yours/DESIGN.md`. Outside `src/yours`, I only narrowed the shared message box to chat width.
+The review is one card in the chat instead of a modal. It reads like the person's own request, checked off. The visual rules and the fixed set of labels are in `src/yours/DESIGN.md` (labels live in one file, `model/copy.ts`). Outside `src/yours`, I only narrowed the shared message box to chat width.
 
-- **One plain line per change** ("50 points · due Fri, Feb 12 · students upload a file"). Opening a change starts with **You asked**, quoting the person's own sentence, so they check the work against what they said.
-- **Settings show as Now / After you save. Text edits look like Google Docs suggestions**, showing only the sentences that change. The whole page is one click away, with changes marked or as students will see it.
-- **Each sentence says where it came from**: *From your request*, *I changed this to match Lab Report 1*, or *I added this*. Any sentence or setting can be used or left as is, so "yes to the points, not the date yet" works.
+- **One plain line per change** ("Worth: 50 points · Due: Fri, Feb 12 · Submitting: Upload a file"). Opening a change starts with **You asked**, quoting the person's own sentence, so they check the work against what they said.
+- **Settings show as Now / After. Text edits look like Google Docs suggestions**, showing only the sentences that change. The whole page is one click away, with changes marked or as students will see it.
+- **Each sentence says where it came from**: *Requested*, *Related to Lab Report 1*, or *Added by Bevel*. Any sentence or setting can be used or left as is, so "yes to the points, not the date yet" works.
 - **Every change gets Approve, Not yet or Reject.** Only a change that is entirely what was asked starts approved. If a change has a guess or an added sentence, pressing Approve opens it and asks about those first. "Not yet" holds a change back while the rest are saved, the way Natalie held one for the chair.
 - **The save says what it does**: "Saving keeps these in Bevel. Students see nothing until you send PSY 210 to Canvas." The record that follows lets any saved change be adjusted or undone until it goes to Canvas. It keeps a timed history and downloads as text for an accreditor.
 
 ## Whose needs came first, and the trade-offs
 
-I designed first for **the instructional designer carrying out a professor's request**, who asks "did it do what I asked, and nothing else?" Faculty come second. **Copy a note for the professor** writes the plan in plain prose and puts the open questions first, each with its reason.
+I designed first for **the instructional designer carrying out a professor's request**, who asks "did it do what I asked, and nothing else?" Faculty come second. **Copy a note for the professor** writes the plan under fixed headings (To confirm, Changes, Not changing), with the open questions first.
 
 Trade-offs:
 - **More words than today's card.** Rows start collapsed, so all four fit at 1280×720.

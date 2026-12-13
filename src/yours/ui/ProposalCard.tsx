@@ -1,10 +1,10 @@
 import { type IconType, StateApproved, StateDeleting, StateHeld, StateLeft, StateOpen } from './icons';
 import { cn } from '@/lib/cn';
 import { timezoneName } from '../model/format';
-import { type ChangeView, type Choice, type Decisions, guessShaky, leavesNothing, mismatchesFor, notMoving, professorNote, saveLabel, tally } from '../model/review';
-import { changedPhrase } from '../model/textDiff';
+import { type ChangeView, type Choice, type Decisions, guessShaky, leavesNothing, mismatchesFor, professorNote, saveLabel, tally } from '../model/review';
 import { ChangeRow } from './ChangeRow';
 import { BevelCard, BevelMark, CopyButton } from './parts';
+import { ACTION, FLAG, LINE, STATUS, outOfSyncWith } from '../model/copy';
 import { bringIntoView } from './scroll';
 
 interface Props {
@@ -38,7 +38,6 @@ interface Props {
 
 export function ProposalCard(p: Props) {
   const t = tally(p.views.filter((v) => !p.unedited.includes(v.id)), p.decisions);
-  const editing = p.revising.length > 0 && p.revising.length === p.views.length;
   const courseCode = p.course.split(':')[0];
   const off = p.views
     .filter((v) => p.decisions.choice[v.id] !== undefined)
@@ -52,9 +51,7 @@ export function ProposalCard(p: Props) {
       .map((m) => ({ ...m, view: v })),
   );
   const canFinish = t.edits + t.deletes + t.skipped + t.kept > 0;
-  // Rejecting a saved change while adjusting takes it back: say that, not "no changes".
-  const takeBack = p.revising.filter((id) => !p.unedited.includes(id) && p.decisions.choice[id] === 'reject').length;
-  const unedited = !canFinish && p.unedited.length > 0;
+  const titleOf = (id: string) => p.all.find((v) => v.id === id)?.title ?? '';
   return (
     <BevelCard>
       <header className="flex flex-wrap items-center justify-between gap-3 border-b px-4 py-3">
@@ -65,11 +62,10 @@ export function ProposalCard(p: Props) {
           </span>
           <div>
             <h3 className="text-sm font-semibold">
-              {editing ? 'Adjusting what you saved' : p.leftover ? (t.undecided === 0 ? 'Ready to save' : 'Still waiting on you') : p.title}
+              {p.title}
             </h3>
             <p className="text-xs text-muted-foreground">
-              {/* Adjusting has its own note and Cancel in the row itself. */}
-              {editing ? 'What you saved stands until you save again' : `${courseCode} · times in ${timezoneName(p.timezone).replace(/ time$/, '')}`}
+              {courseCode} · {timezoneName(p.timezone)}
             </p>
           </div>
         </div>
@@ -98,49 +94,37 @@ export function ProposalCard(p: Props) {
 
       <footer className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t px-4 py-3">
         <div className="min-w-0 flex-1 basis-96 text-xs leading-5 text-neutral-600">
-          {/* One line: the only thing Save needs explaining is where it goes. */}
-          {unedited ? (
-            <p id="bv-save-hint">Nothing changed yet.</p>
-          ) : !canFinish ? (
-            <p id="bv-save-hint">{p.views.every((v) => p.decisions.held?.[v.id]) ? 'Held for later.' : 'Decide on one first.'}</p>
-          ) : (
-            !p.leftover && <p>Saves in Bevel. Students see nothing until you send {courseCode} to Canvas.</p>
-          )}
-          {canFinish && savedOff.map((m) => (
-            <p key={m.hunk.hunk.id} className="font-medium text-amber-800">
-              {m.kind === 'stale'
-                ? `Saving this leaves ${m.view.title} saying “${changedPhrase(m.hunk.hunk.before, m.hunk.hunk.after, 'after')}”, but ${notMoving(p.all, p.decisions, m.sourceId, p.timezone)}.`
-                : `${m.view.title} still says “${changedPhrase(m.hunk.hunk.before, m.hunk.hunk.after, 'before')}”, which this changes.`}{' '}
-              <button type="button" onClick={() => p.onRevise(m.view.id)} className="underline underline-offset-2 hover:text-amber-950">
-                Adjust {m.view.title} too
-              </button>
-            </p>
-          ))}
-          {/* Out-of-step sentences inside a row are flagged on the row; only fixes that reach across rows show here. */}
-          {off.filter((m) => m.whole).map((m) => {
-            const source = p.all.find((v) => v.id === m.sourceId)?.title ?? 'another change';
-            return (
+          {/* One fixed line; out-of-sync warnings use the same template as the rows. */}
+          <p id="bv-save-hint">{canFinish ? LINE.savesWhere : LINE.nothingToSave}</p>
+          {canFinish &&
+            savedOff.map((m) => (
               <p key={m.hunk.hunk.id} className="font-medium text-amber-800">
-                {m.kind === 'stale'
-                  ? `${m.view.title} would say “${changedPhrase(m.hunk.hunk.before, m.hunk.hunk.after, 'after')}”, but ${notMoving(p.all, p.decisions, m.sourceId, p.timezone)}.`
-                  : `${m.view.title} would still say “${changedPhrase(m.hunk.hunk.before, m.hunk.hunk.after, 'before')}”, but ${source} is changing.`}{' '}
-                <button
-                  type="button"
-                  onClick={() =>
-                    m.whole ? p.onKeepOnly(m.view.id, m.hunk.hunk.id) : p.onKeepHunk(m.hunk.hunk.id, m.kind === 'missing')
-                  }
-                  className="underline underline-offset-2 hover:text-amber-950"
-                >
-                  {m.kind === 'stale' ? 'Leave that sentence as is' : m.whole ? `Approve only that sentence on ${m.view.title}` : 'Update that sentence too'}
+                {m.view.title}: {outOfSyncWith(titleOf(m.sourceId))}{' '}
+                <button type="button" onClick={() => p.onRevise(m.view.id)} className="underline underline-offset-2 hover:text-amber-950">
+                  {ACTION.edit}
                 </button>
               </p>
-            );
-          })}
+            ))}
+          {/* Out-of-sync sentences inside a row are flagged on the row; only fixes that reach across rows show here. */}
+          {off
+            .filter((m) => m.whole)
+            .map((m) => (
+              <p key={m.hunk.hunk.id} className="font-medium text-amber-800">
+                {m.view.title}: {outOfSyncWith(titleOf(m.sourceId))}{' '}
+                <button
+                  type="button"
+                  onClick={() => (m.kind === 'stale' ? p.onKeepHunk(m.hunk.hunk.id, false) : p.onKeepOnly(m.view.id, m.hunk.hunk.id))}
+                  className="underline underline-offset-2 hover:text-amber-950"
+                >
+                  {m.kind === 'stale' ? ACTION.leave : ACTION.matchToo}
+                </button>
+              </p>
+            ))}
         </div>
         <div className="ml-auto flex flex-shrink-0 items-center gap-1">
           <CopyButton
             text={professorNote(p.all.filter((v) => p.views.includes(v) || p.saved.includes(v)), p.decisions, p.course, p.timezone, p.all.filter((v) => !p.views.includes(v) && !p.saved.includes(v)))}
-            label="Note for the professor"
+            label={ACTION.copyNote}
             className="mx-0 h-8 px-3"
           />
           {/* Kept in place (invisible) once nothing is undecided, so Save never slides. */}
@@ -150,11 +134,7 @@ export function ProposalCard(p: Props) {
               disabled={t.undecided === 0}
               className={cn('bv-press h-8 rounded-lg px-3 text-xs text-neutral-600 hover:bg-muted hover:text-foreground', t.undecided === 0 && 'invisible')}
             >
-              {/* Both labels in one cell, so the buttons beside it hold still. */}
-              <span className="grid">
-                <span className={cn('col-start-1 row-start-1', t.undecided === p.views.length && 'invisible')}>Dismiss the rest</span>
-                <span className={cn('col-start-1 row-start-1', t.undecided < p.views.length && 'invisible')}>Dismiss</span>
-              </span>
+              {ACTION.dismiss}
             </button>
           <button
             type="button"
@@ -168,13 +148,7 @@ export function ProposalCard(p: Props) {
                 : 'bg-neutral-800 text-white hover:bg-neutral-900',
             )}
           >
-            {unedited
-              ? 'No edits yet'
-              : takeBack > 0 && t.edits === 0 && t.deletes === 0
-                ? `Take back ${takeBack === 1 ? '1 saved change' : `${takeBack} saved changes`}`
-                : canFinish
-                  ? saveLabel(t)
-                  : 'Save'}
+            {saveLabel(t)}
           </button>
         </div>
       </footer>
@@ -191,12 +165,12 @@ type Stand = { Icon: IconType; tone: string; label: string };
 function standing(v: ChangeView, d: Decisions, all: ChangeView[]): Stand {
   const c = d.choice[v.id];
   // Approved, but the date I guessed no longer has its reason: it needs another look.
-  if (c === 'approve' && guessShaky(v, all, d)) return { Icon: StateOpen, tone: 'text-amber-600', label: 'needs another look' };
-  if (c === 'approve' && v.type === 'delete') return { Icon: StateDeleting, tone: 'text-red-600', label: 'marked for deletion' };
-  if (c === 'approve' && !leavesNothing(v, d)) return { Icon: StateApproved, tone: 'text-primary-700', label: 'approved' };
-  if (c === 'approve' || c === 'reject') return { Icon: StateLeft, tone: 'text-neutral-400', label: v.type === 'delete' ? 'kept' : 'left as is' };
-  if (d.held?.[v.id]) return { Icon: StateHeld, tone: 'text-neutral-500', label: 'held for later' };
-  return { Icon: StateOpen, tone: 'text-amber-600', label: 'needs you' };
+  if (c === 'approve' && guessShaky(v, all, d)) return { Icon: StateOpen, tone: 'text-amber-600', label: FLAG.outOfSync };
+  if (c === 'approve' && v.type === 'delete') return { Icon: StateDeleting, tone: 'text-red-600', label: STATUS.deleting };
+  if (c === 'approve' && !leavesNothing(v, d)) return { Icon: StateApproved, tone: 'text-primary-700', label: STATUS.approved };
+  if (c === 'approve' || c === 'reject') return { Icon: StateLeft, tone: 'text-neutral-400', label: v.type === 'delete' ? STATUS.kept : STATUS.rejected };
+  if (d.held?.[v.id]) return { Icon: StateHeld, tone: 'text-neutral-500', label: STATUS.held };
+  return { Icon: StateOpen, tone: 'text-amber-600', label: STATUS.open };
 }
 
 /**
@@ -231,13 +205,13 @@ function Progress({
               <button
                 type="button"
                 onClick={() => jump(v.id)}
-                aria-label={`${v.title}: ${s.label}. Go to it.`}
+                aria-label={`${v.title}: ${s.label}`}
                 className="bv-press group relative flex h-7 w-7 items-center justify-center rounded-lg hover:bg-muted"
               >
                 <s.Icon className={cn('h-[18px] w-[18px]', s.tone)} aria-hidden />
                 {/* Says which change a mark is and where it stands, without a click. */}
                 <span className="bv-tip" aria-hidden>
-                  <span className="font-medium">{v.title}</span> · {s.label}
+                  {v.title}
                 </span>
               </button>
             </li>

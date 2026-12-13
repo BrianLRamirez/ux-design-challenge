@@ -2,7 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { turn } from '@/data/turn';
 import { AgentFrame } from '@/frame/AgentFrame';
 import './motion.css';
-import { type Choice, type Decisions, buildViews, initialDecisions, leavesNothing, leftSettings, listJoin, openChecks, restoreChange, settingLeft, settle, stillPhrase, unchangedSince } from './model/review';
+import { ACTION, FLAG, STATUS } from './model/copy';
+import { type Choice, type Decisions, buildViews, initialDecisions, leavesNothing, leftSettings, listJoin, openChecks, restoreChange, settingLeft, settle, unchangedSince } from './model/review';
 import { ProposalCard } from './ui/ProposalCard';
 import { type HistoryEntry, type Outcome, Receipt } from './ui/Receipt';
 import { bringIntoView, reveal } from './ui/scroll';
@@ -94,11 +95,11 @@ export function YourReview() {
     const next = settle(views, { ...decisions, undone: { ...decisions.undone, [hunkId]: !kept }, reviewed: { ...decisions.reviewed, [hunkId]: true } });
     setDecisions(next);
     if (outcomes[view.id] === 'saved' && leavesNothing(view, next)) setOutcomes((o) => ({ ...o, [view.id]: 'rejected' }));
-    log(kept ? `Updated a sentence on ${view.title} to match.` : `Left a sentence on ${view.title} as it was.`);
+    log(`${STATUS.editing}: ${view.title}`);
   };
   const saveOnly = (changeId: string, hunkId: string) => {
     keepOnly(changeId, hunkId);
-    log(`Saved one sentence on ${titleOf(changeId)} so it matches.`);
+    log(`${STATUS.saved}: ${titleOf(changeId)}`);
   };
   const toggleOpen = (id: string) =>
     setOpen((s) => {
@@ -124,11 +125,9 @@ export function YourReview() {
       return next;
     });
     const names = (pred: (v: (typeof pending)[number]) => boolean) => listJoin(pending.filter(pred).map((v) => v.title));
-    // Name what was left out, so two saves of the same change read differently in the history.
-    const withLeft = (v: (typeof pending)[number]) => {
-      const left = leftSettings(v, decisions, tz);
-      return left.length ? `${v.title} (${listJoin(left.map(stillPhrase))})` : v.title;
-    };
+    // Same template as the record: "Status: titles". A partial approval carries its flag.
+    const withLeft = (v: (typeof pending)[number]) =>
+      leftSettings(v, decisions, tz).length ? `${v.title} (${FLAG.partial.toLowerCase()})` : v.title;
     const saved = listJoin(pending.filter((v) => decisions.choice[v.id] === 'approve' && v.type !== 'delete').map(withLeft));
     const marked = names((v) => decisions.choice[v.id] === 'approve' && v.type === 'delete');
     const turned = names((v) => decisions.choice[v.id] === 'reject');
@@ -138,14 +137,14 @@ export function YourReview() {
     const untouched = names((v) => undecided(v) && !decisions.held?.[v.id]);
     log(
       [
-        saved && `Saved ${saved}.`,
-        marked && `Marked ${marked} for deletion.`,
-        turned && `Rejected ${turned}.`,
-        held && `Held ${held} for later.`,
-        untouched && `Left ${untouched} undecided.`,
+        saved && `${STATUS.saved}: ${saved}`,
+        marked && `${STATUS.deleting}: ${marked}`,
+        turned && `${STATUS.rejected}: ${turned}`,
+        held && `${STATUS.held}: ${held}`,
+        untouched && `${STATUS.open}: ${untouched}`,
       ]
         .filter(Boolean)
-        .join(' ') || 'Saved.',
+        .join(' · ') || STATUS.saved,
     );
     setLastSave(new Date());
     setRevising({});
@@ -183,7 +182,7 @@ export function YourReview() {
       for (const v of pending) if (!revising[v.id] && decisions.choice[v.id] === undefined) next[v.id] = 'dismissed';
       return next;
     });
-    log(`Dismissed ${listJoin(pending.filter((v) => !revising[v.id] && decisions.choice[v.id] === undefined).map((v) => v.title))} without deciding.`);
+    log(`${STATUS.dismissed}: ${listJoin(pending.filter((v) => !revising[v.id] && decisions.choice[v.id] === undefined).map((v) => v.title))}`);
     setOpen(new Set());
     cancelRevising();
   };
@@ -195,7 +194,7 @@ export function YourReview() {
       el?.focus({ preventScroll: true });
     }, 60);
   const bringBack = (id: string) => {
-    log(`Brought ${titleOf(id)} back to review.`);
+    log(`${ACTION.reopen}: ${titleOf(id)}`);
     keepFocus(`[data-change="${id}"] [role="radio"][tabindex="0"]`, true);
     setOutcomes((o) => {
       const next = { ...o };
@@ -209,7 +208,7 @@ export function YourReview() {
   // Changing your mind about something you turned down goes back through the review, so its
   // checks (a guess, an added sentence, a deletion) are answered like the first time.
   const reconsider = (id: string) => {
-    log(`Took ${titleOf(id)} back to review.`);
+    log(`${ACTION.reopen}: ${titleOf(id)}`);
     keepFocus(`[data-change="${id}"] [role="radio"][tabindex="0"]`, true);
     const view = views.find((v) => v.id === id);
     setOutcomes((o) => {
@@ -288,12 +287,12 @@ export function YourReview() {
             savedAt={savedAt}
             onPutBack={(id) => {
               setOutcomes((o) => ({ ...o, [id]: 'putBack' }));
-              log(`Undid ${titleOf(id)}.`);
+              log(`${STATUS.undone}: ${titleOf(id)}`);
               keepFocus(`[data-record="${id}"] [data-row-action]`);
             }}
             onSaveAgain={(id) => {
               setOutcomes((o) => ({ ...o, [id]: 'saved' }));
-              log(`Redid ${titleOf(id)}.`);
+              log(`${STATUS.saved}: ${titleOf(id)}`);
               keepFocus(`[data-record="${id}"] [data-row-action]`);
             }}
             onReconsider={reconsider}

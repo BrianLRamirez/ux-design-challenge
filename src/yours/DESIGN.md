@@ -25,7 +25,7 @@ Why: MZ asked for every radius on a multiple of 4 and one clear hierarchy, so yo
 <!-- 2026-12-13, MZ: "make sure all radii and corners are of multiple of 4px… a visual hierarchy should be there (VERY VERY IMPORTANT)" -->
 
 **Progress reads like a to-do list: one mark per change, in row order, and "N of 4 decided". No legend of colored dots.**
-Each mark is the state's icon (approved, marked for deletion, left as is, held, needs you) and jumps to its row.
+Each mark is the state's icon (Approved, Marked for deletion, Rejected, Held, Undecided) and jumps to its row; its tooltip is the change's title.
 Why: "1 to save · 3 not decided" made people decode two counts and then hunt for the rows. MZ: "these content info… doesn't look nice… see how Claude Code does it."
 
 **The footer is one line and the buttons. Anything else in it must need a fix.**
@@ -87,12 +87,24 @@ Why: Bevel promises "Stay in control of every change".
 
 ## Copy
 
-**Bevel speaks in first person, plain and kind: say what happened, then what's needed. Never clinical, never a summary at the end.**
-Why: MZ checks for "AI slop": the rhythm of three, and endings that sum up.
-<!-- 2026-10-27, Lumeria: "kind, plain, never clinical"; "is this big sister energy level writing? or ai slop?" -->
+**One fixed vocabulary, in `model/copy.ts`. No sentence is written for one particular change.**
+Labels are fixed; the only things filled in are data the API returns (a title, a field label, a value,
+a quote from the request). An engineer codes each state once and it covers any proposal.
+<!-- 2026-12-13, MZ: "a person will code it out. it cant have so many intrinsic variables and outputs. a proper common theme is to be there." Replaced every bespoke sentence ("Your request, plus reworded instructions", "I had to guess what…") with this set. -->
 
-**Lead with the story, not the number.** "1 is straight from your request; 3 need a look" beats "4 changes".
-<!-- Lumeria: "lead with the story, not the number" -->
+| Kind | Labels | Where |
+|---|---|---|
+| Status | Approved · Marked for deletion · Rejected · Kept · Held · Undecided · Saved · Undone · Dismissed · Editing | Mark labels, record, history, note |
+| Flag (row) | Unconfirmed guess · Not in your request · Out of sync with *title* · Permanent · Partly approved · Nothing left to change · Editing a saved change | Under the row summary. Amber asks and opens the row; slate tells; red only for Permanent |
+| Tag | Requested · Related to *title* · Added by Bevel · Bevel's guess · Confirmed · Unchanged · Not applied · Not affected · Deleted with the module | On a value or a sentence, and in brackets in exported text |
+| Action | Approve · Not yet · Reject · Delete · Don't delete · Use this · Leave as is · Add it · Don't add · Update too · Leave as is too · Edit · Undo · Redo · Reopen · Cancel · Save *n* changes · Dismiss · Copy before and after · Note for the professor · Copy record · Download record · Details / Hide · Whole page | Buttons |
+| Line | Saves in Bevel. Not sent to Canvas. · Nothing to save yet · Not in Canvas yet · You asked | Footer, record header, request quote |
+
+**Templates, not prose.** Row summary: `Label: value · Label: value`; text changes: `n edits · n additions`.
+History: `Status: titles · Status: titles`. Exported text: `Title · Label: before → after [Tag]`,
+under fixed headings (To confirm, Changes, Not changing).
+
+**Tooltips name the thing, nothing more.** A progress mark's tooltip is the change's title; the icon says the state.
 
 ## Process
 

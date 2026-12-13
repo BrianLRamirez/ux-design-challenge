@@ -1,10 +1,10 @@
 import { AlertTriangle, CheckCircle2, ChevronDown, CircleSlash, Download, Pencil, Trash2, Undo2 } from './icons';
 import { cn } from '@/lib/cn';
-import { type ChangeView, type Decisions, beforeAfterText, effectiveSettings, leftSettings, mismatchesFor, notMoving, settingLeft, summarize } from '../model/review';
-import { changedPhrase } from '../model/textDiff';
+import { type ChangeView, type Decisions, beforeAfterText, effectiveSettings, leftSettings, mismatchesFor, settingLeft, summarize } from '../model/review';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
-import { plural, timezoneName } from '../model/format';
+import { timezoneName } from '../model/format';
 import { BevelCard, BevelMark, CopyButton, GHOST, Suggestion } from './parts';
+import { ACTION, FLAG, LINE, STATUS, TAG, outOfSyncWith } from '../model/copy';
 import { bringIntoView, reveal } from './scroll';
 
 export type Outcome = 'saved' | 'rejected' | 'putBack' | 'dismissed';
@@ -44,8 +44,6 @@ export function Receipt(props: Props) {
   // A change being adjusted above still stands as saved here, until it's saved again.
   const p = { ...props, waiting: props.waiting.filter((v) => !props.revising[v.id]) };
   const dOf = (id: string) => p.revising[id] ?? p.decisions;
-  const undecidedAbove = p.waiting.filter((v) => p.decisions.choice[v.id] === undefined).length;
-  const decidedAbove = p.waiting.length - undecidedAbove;
   const done = p.views.filter((v) => p.outcomes[v.id]);
   const time = p.savedAt.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
   const courseCode = p.course.split(':')[0];
@@ -74,23 +72,21 @@ export function Receipt(props: Props) {
     const agent = v.change.fieldChanges.find((f) => f.field === i.field)?.to;
     if (picked !== undefined && picked !== agent) return undefined;
     if (sourceOn(base) !== false) return undefined;
-    return `I picked this due date as ${i.why}, but ${titleOf(base)}’s date isn’t moving now.`;
+    return outOfSyncWith(titleOf(base));
   };
   const record = [
     `${p.course}`,
-    `Changes made with Bevel, first saved ${stamp(p.savedAt)}${p.updatedAt ? `, last updated ${stamp(p.updatedAt)}` : ''}. Not yet sent to Canvas. Due dates are in ${timezoneName(p.timezone)}.`,
+    `${STATUS.saved} ${stamp(p.savedAt)}${p.updatedAt ? ` · Updated ${stamp(p.updatedAt)}` : ''} · ${LINE.notInCanvas} · ${timezoneName(p.timezone)}`,
     ...done.map((v) => {
       const o = p.outcomes[v.id];
-      const head = `\n[${label(o, v, dOf(v.id))}]${o === 'saved' ? '' : ' Bevel suggested, not made:'} ${beforeAfterText(v, dOf(v.id), p.timezone, o === 'saved')}`;
+      const head = `\n[${label(o, v)}] ${beforeAfterText(v, dOf(v.id), p.timezone, o === 'saved')}`;
       // A known conflict goes in the record too, not only on screen.
-      const warn = (o === 'dismissed' ? [] : mismatchesFor(v, dOf(v.id), sourceOn, o === 'saved')).map((m) =>
-        m.kind === 'stale'
-          ? `  ! Says “${changedPhrase(m.hunk.hunk.before, m.hunk.hunk.after, 'after')}”, but ${notMoving(p.views, dOf(m.sourceId), m.sourceId, p.timezone)}.`
-          : `  ! Still says “${changedPhrase(m.hunk.hunk.before, m.hunk.hunk.after, 'before')}”, but ${titleOf(m.sourceId)} is changing.`,
+      const warn = (o === 'dismissed' ? [] : mismatchesFor(v, dOf(v.id), sourceOn, o === 'saved')).map(
+        (m) => `  ! ${outOfSyncWith(titleOf(m.sourceId))}`,
       );
       return [head, ...warn].join('\n');
     }),
-    ...p.waiting.map((v) => `\n[Waiting on you] ${beforeAfterText(v, p.decisions, p.timezone, true, false)}`),
+    ...p.waiting.map((v) => `\n[${STATUS.open}] ${beforeAfterText(v, p.decisions, p.timezone, true, false)}`),
     `\nHistory`,
     ...p.history.map((h) => `  ${stamp(h.at)}  ${h.text}`),
   ].join('\n');
@@ -113,30 +109,16 @@ export function Receipt(props: Props) {
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
             <h3 ref={heading} tabIndex={-1} className="text-sm font-semibold focus:outline-none">
-              {anySaved ? `Saved in Bevel at ${time}` : `No changes made · ${time}`}
+              {STATUS.saved} · {time}
               {p.updatedAt && clock(p.updatedAt) !== time && (
-                <span className="ml-0.5 font-normal text-neutral-600">
-                  {' '}· updated {p.updatedAt.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}
-                </span>
+                <span className="ml-0.5 font-normal text-neutral-600"> · {clock(p.updatedAt)}</span>
               )}
-              {anySaved && (
-                <span className="ml-0.5 text-xs font-normal text-neutral-600">
-                  {' '}· Not in Canvas yet
-                </span>
-              )}
+              {anySaved && <span className="ml-0.5 text-xs font-normal text-neutral-600"> · {LINE.notInCanvas}</span>}
             </h3>
             <RecordActions record={record} name={`${courseCode} changes ${p.savedAt.toISOString().slice(0, 10)}.txt`} />
             </div>
-            <p className="text-xs text-neutral-600" aria-live="polite">
-              {anySaved
-                ? requestLine(done, p.waiting, p.outcomes, done.filter((v) => p.outcomes[v.id] === 'saved' && v.clause && leftSettings(v, dOf(v.id), p.timezone).length > 0).length)
-                : done.every((v) => p.outcomes[v.id] === 'dismissed')
-                  ? `You dismissed these without deciding, so ${courseCode} stays as it was.`
-                  : done.every((v) => p.outcomes[v.id] === 'rejected')
-                    ? `You turned these down, so ${courseCode} stays as it was.`
-                    : `Nothing was changed. ${courseCode} stays as it was.`}
-              {!anySaved && undecidedAbove > 0 && ` ${plural(undecidedAbove, 'change')} still waiting on you above.`}
-              {decidedAbove > 0 && ` ${plural(decidedAbove, 'change')} decided above but not saved yet.`}
+            <p className="text-xs text-neutral-600">
+              {courseCode} · {timezoneName(p.timezone)}
             </p>
           </div>
       </header>
@@ -153,25 +135,20 @@ export function Receipt(props: Props) {
                 <p className={cn('text-sm', o === 'saved' ? 'font-semibold' : 'font-medium text-neutral-600')}>
                   {v.type === 'delete' ? `Delete “${v.title}”` : v.title}
                   <span className="ml-2 text-xs font-normal text-neutral-600">
-                    {/* The icon already says "saved"; the label only speaks up for anything else. */}
-                    {o === 'saved' && v.type !== 'delete' ? '' : label(o, v, dOf(v.id))}
-                    {p.revising[v.id] && 'You’re adjusting it above'}
+                    {p.revising[v.id] ? STATUS.editing : label(o, v)}
                   </span>
                 </p>
-                <p className="text-xs text-neutral-600">{detail(o, v, p)}</p>
-                {o === 'saved' &&
-                  leftSettings(v, dOf(v.id), p.timezone).map((l) => (
-                    <p key={l.field} className="text-xs text-neutral-600">
-                      {l.label} stays {l.before}. You left it as is; I’d suggested {l.suggested}.
-                    </p>
-                  ))}
+                <p className="text-xs text-neutral-600">
+                  {o === 'saved' ? summarize(v, p.revising[v.id] ?? p.decisions, p.timezone) : TAG.unchanged}
+                  {o === 'saved' && leftSettings(v, dOf(v.id), p.timezone).length > 0 && ` · ${FLAG.partial}`}
+                </p>
                 {o === 'saved' && v.type === 'settings' && guessLeans(v) && (
                   <p className="mt-1 flex flex-wrap items-center gap-1.5 text-xs font-medium text-amber-800">
                     <AlertTriangle className="h-3.5 w-3.5" aria-hidden />
                     {guessLeans(v)}
                     {!p.revising[v.id] && (
                       <button type="button" onClick={() => p.onRevise(v.id)} className="underline underline-offset-2 hover:text-amber-950">
-                        Pick the date again
+                        {ACTION.edit}
                       </button>
                     )}
                   </p>
@@ -179,22 +156,17 @@ export function Receipt(props: Props) {
                 {off.map((m) => (
                   <p key={m.hunk.hunk.id} className="mt-1 flex flex-wrap items-center gap-1.5 text-xs font-medium text-amber-800">
                     <AlertTriangle className="h-3.5 w-3.5" aria-hidden />
-                    {m.kind === 'stale'
-                      ? `This says “${changedPhrase(m.hunk.hunk.before, m.hunk.hunk.after, 'after')}”, but ${notMoving(p.views, dOf(m.sourceId), m.sourceId, p.timezone)}.`
-                      : `The page still says “${changedPhrase(m.hunk.hunk.before, m.hunk.hunk.after, 'before')}”, but ${titleOf(m.sourceId)} changed.`}
+                    {outOfSyncWith(titleOf(m.sourceId))}
                     <button
                       type="button"
                       onClick={() => (m.whole ? p.onKeepOnly(v.id, m.hunk.hunk.id) : p.onKeepHunk(m.hunk.hunk.id, m.kind === 'missing'))}
                       className="underline underline-offset-2 hover:text-amber-950"
                     >
-                      {m.kind === 'stale' ? 'Leave just that sentence as is' : m.whole ? 'Save just that sentence' : 'Update that sentence too'}
+                      {m.kind === 'stale' ? ACTION.leave : ACTION.matchToo}
                     </button>
                   </p>
                 ))}
-                <RecordDetail
-                  what={v.type === 'delete' ? 'the module’s items' : 'before and after'}
-                  label={o === 'saved' ? undefined : 'Bevel suggested, not made'}
-                >
+                <RecordDetail label={o === 'saved' ? undefined : TAG.notApplied}>
                   <RecordBody view={v} d={dOf(v.id)} timezone={p.timezone} made={o === 'saved'} />
                 </RecordDetail>
               </div>
@@ -203,12 +175,12 @@ export function Receipt(props: Props) {
                   {v.type !== 'delete' && (
                     <button type="button" data-adjust data-row-action onClick={() => p.onRevise(v.id)} className={cn(GHOST, 'mx-0 text-neutral-600 hover:text-foreground')}>
                       <Pencil className="h-3.5 w-3.5" aria-hidden />
-                      Adjust
+                      {ACTION.edit}
                     </button>
                   )}
                   <button type="button" data-row-action onClick={() => p.onPutBack(v.id)} className={cn(GHOST, 'mx-0 text-neutral-600 hover:text-foreground')}>
                     <Undo2 className="h-3.5 w-3.5" aria-hidden />
-                    {v.type === 'delete' ? 'Keep the module' : 'Undo'}
+                    {ACTION.undo}
                   </button>
                 </div>
               )}
@@ -221,7 +193,7 @@ export function Receipt(props: Props) {
                     className={cn(GHOST, 'mx-0 text-neutral-600 hover:text-foreground')}
                   >
                     <Undo2 className="h-3.5 w-3.5" aria-hidden />
-                    {o === 'dismissed' ? 'Bring back' : o === 'rejected' ? 'Reconsider' : v.type === 'delete' ? 'Mark for deletion' : 'Redo'}
+                    {o === 'putBack' ? ACTION.redo : ACTION.reopen}
                   </button>
                 </div>
               )}
@@ -234,17 +206,6 @@ export function Receipt(props: Props) {
   );
 }
 
-function detail(o: Outcome, v: ChangeView, p: Props): string {
-  if (o === 'saved') {
-    if (v.type === 'delete')
-      return `Deleted with its ${v.change.items.length} items when the course is sent to Canvas. Can’t be undone after that.`;
-    return summarize(v, p.revising[v.id] ?? p.decisions, p.timezone);
-  }
-  // The label already says what happened; this line says what stays, in the course's terms.
-  if (v.type === 'delete') return 'The module stays.';
-  return o === 'putBack' ? 'Back to how it was.' : 'Stays as it is.';
-}
-
 function download(name: string, text: string) {
   const url = URL.createObjectURL(new Blob([text], { type: 'text/plain' }));
   const a = document.createElement('a');
@@ -254,12 +215,11 @@ function download(name: string, text: string) {
   URL.revokeObjectURL(url);
 }
 
-function label(o: Outcome, v: ChangeView, d: Decisions): string {
-  if (o === 'rejected' && d.choice[v.id] === 'approve') return 'Left as is';
-  if (o === 'saved') return v.type === 'delete' ? 'Marked for deletion' : 'Saved';
-  if (o === 'putBack') return v.type === 'delete' ? 'Not deleted' : 'Undone';
-  if (o === 'dismissed') return 'Dismissed';
-  return v.type === 'delete' ? 'Not deleted' : 'Rejected';
+function label(o: Outcome, v: ChangeView): string {
+  if (o === 'saved') return v.type === 'delete' ? STATUS.deleting : STATUS.saved;
+  if (o === 'putBack') return STATUS.undone;
+  if (o === 'dismissed') return STATUS.dismissed;
+  return v.type === 'delete' ? STATUS.kept : STATUS.rejected;
 }
 
 function OutcomeIcon({ outcome, view }: { outcome: Outcome; view: ChangeView }) {
@@ -272,12 +232,12 @@ function OutcomeIcon({ outcome, view }: { outcome: Outcome; view: ChangeView }) 
 }
 
 /** The before and after for one line of the receipt, on request. */
-function RecordDetail({ label, what, children }: { label?: string; what: string; children: ReactNode }) {
+function RecordDetail({ label, children }: { label?: string; children: ReactNode }) {
   const [open, setOpen] = useState(false);
   return (
     <>
       <button type="button" aria-expanded={open} onClick={() => setOpen((v) => !v)} className={cn(GHOST, 'mt-0.5 gap-0.5 text-primary-700 hover:text-primary-900')}>
-        {open ? `Hide ${what}` : `Show ${what}`}
+        {open ? ACTION.hide : ACTION.details}
         <ChevronDown className={cn('bv-chevron h-3.5 w-3.5', open && 'rotate-180')} aria-hidden />
       </button>
       {open && (
@@ -315,7 +275,7 @@ function RecordBody({ view, d, timezone, made }: { view: ChangeView; d: Decision
               <span className="text-neutral-500">{s.label}: </span>
               {kept ? (
                 <>
-                  {s.before} <span className="text-xs text-neutral-500">left as is</span>
+                  {s.before} <span className="text-xs text-neutral-500">{TAG.unchanged}</span>
                 </>
               ) : (
                 <Suggestion before={s.before} after={s.after} />
@@ -328,37 +288,15 @@ function RecordBody({ view, d, timezone, made }: { view: ChangeView; d: Decision
         return (
           <p key={h.hunk.id}>
             <span className="text-neutral-500">
-              {h.hunk.section ? `Under “${h.hunk.section}”: ` : view.type === 'settings' ? (view.noun === 'Assignment' ? 'Instructions: ' : 'Prompt: ') : ''}
+              {h.hunk.section ? `${h.hunk.section}: ` : view.type === 'settings' ? (view.noun === 'Assignment' ? 'Instructions: ' : 'Prompt: ') : ''}
             </span>
             <Suggestion before={h.hunk.before} after={h.hunk.after} kept={kept} />
-            {!kept && <span className="ml-1 text-xs text-neutral-500">left as is</span>}
+            {!kept && <span className="ml-1 text-xs text-neutral-500">{TAG.unchanged}</span>}
           </p>
         );
       })}
     </>
   );
-}
-
-/** The record checked against the person's own request: every ask is accounted for. */
-/** The receipt checked against the request, in one line: what was asked, and where each ask stands. */
-function requestLine(done: ChangeView[], waiting: ChangeView[], outcomes: Record<string, Outcome>, partly: number): string {
-  const asks = [...done, ...waiting].filter((v) => v.clause);
-  if (asks.length === 0) return 'Held in Bevel until you send the course to Canvas.';
-  const made = done.filter((v) => v.clause && v.type !== 'delete' && outcomes[v.id] === 'saved').length;
-  const marked = done.filter((v) => v.clause && v.type === 'delete' && outcomes[v.id] === 'saved').length;
-  const declined = done.filter((v) => v.clause && outcomes[v.id] === 'rejected').length;
-  const undone = done.filter((v) => v.clause && outcomes[v.id] === 'putBack').length;
-  const dismissed = done.filter((v) => v.clause && outcomes[v.id] === 'dismissed').length;
-  const held = waiting.filter((v) => v.clause).length;
-  const parts = [
-    made > 0 ? `${made} saved${partly > 0 ? ` (${partly} only in part)` : ''}` : '',
-    marked > 0 ? `${marked} marked for deletion` : '',
-    held > 0 ? `${held} waiting on you` : '',
-    declined > 0 ? `${declined} rejected by you` : '',
-    undone > 0 ? `${undone} undone by you` : '',
-    dismissed > 0 ? `${dismissed} dismissed by you` : '',
-  ].filter(Boolean);
-  return `You asked for ${plural(asks.length, 'thing')}: ${parts.join(', ')}.`;
 }
 
 function stamp(d: Date) {
@@ -403,14 +341,14 @@ function History({ entries }: { entries: HistoryEntry[] }) {
 function RecordActions({ record, name }: { record: string; name: string }) {
   return (
     <div className="flex flex-shrink-0 items-center gap-1">
-      <CopyButton key={record} text={record} label="Copy record" className="mx-0" />
+      <CopyButton key={record} text={record} label={ACTION.copyRecord} className="mx-0" />
       <button
         type="button"
         onClick={() => download(name, record)}
         className={cn(GHOST, 'mx-0 text-neutral-600 hover:text-foreground')}
       >
         <Download className="h-3.5 w-3.5" aria-hidden />
-        Download record
+        {ACTION.downloadRecord}
       </button>
     </div>
   );
