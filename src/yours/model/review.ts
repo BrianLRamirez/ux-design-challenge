@@ -245,7 +245,6 @@ export function summarize(view: ChangeView, d: Decisions, timezone: string): str
     case 'page': {
       const kept = keptHunks(view, d);
       if (kept.length === 0) return 'Nothing on the page changes';
-      const where = [...new Set(kept.map((h) => h.hunk.section).filter(Boolean))].map((s) => `“${s}”`);
       const changed = kept.filter((h) => h.hunk.before !== '').length;
       const added = kept.length - changed;
       const what = [
@@ -253,8 +252,8 @@ export function summarize(view: ChangeView, d: Decisions, timezone: string): str
         added > 0 ? `${added} ${added === 1 ? 'is' : 'are'} added` : '',
       ]
         .filter(Boolean)
-        .join(' and ');
-      return `${what}, under ${listJoin(where)}. The rest of the page stays word for word.`;
+        .join(', ');
+      return `${what}. The rest stays word for word.`;
     }
     case 'delete': {
       const kinds = view.change.items.map((i) => ITEM_NOUNS[i.type]);

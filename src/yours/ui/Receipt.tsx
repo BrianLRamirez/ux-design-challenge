@@ -1,10 +1,10 @@
-import { AlertTriangle, CheckCircle2, CircleSlash, Download, Pencil, RotateCcw, Trash2, Undo2 } from './icons';
+import { AlertTriangle, CheckCircle2, ChevronDown, CircleSlash, Download, Pencil, RotateCcw, Trash2, Undo2 } from './icons';
 import { cn } from '@/lib/cn';
 import { type ChangeView, type Decisions, beforeAfterText, effectiveSettings, leftSettings, mismatchesFor, notMoving, settingLeft, summarize } from '../model/review';
 import { changedPhrase } from '../model/textDiff';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { plural, timezoneName } from '../model/format';
-import { BevelCard, BevelMark, CopyButton, Suggestion } from './parts';
+import { BevelCard, BevelMark, CopyButton, GHOST, Suggestion } from './parts';
 
 export type Outcome = 'saved' | 'rejected' | 'putBack' | 'dismissed';
 export interface HistoryEntry {
@@ -106,13 +106,15 @@ export function Receipt(props: Props) {
 
   return (
     <BevelCard>
-      <header className="flex items-start gap-2.5 border-b py-3 pr-4 pl-6">
-          <BevelMark className="mt-0.5 h-5 w-5 flex-shrink-0 text-primary-700" />
+      <header className="flex items-start gap-3 border-b px-4 py-3">
+          <span className="flex h-5 w-8 flex-shrink-0 items-center justify-center">
+            <BevelMark className="h-5 w-5 text-primary-700" />
+          </span>
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
             <h3 ref={heading} tabIndex={-1} className="text-sm font-semibold focus:outline-none">
               {anySaved ? `Saved in Bevel at ${time}` : `No changes made · ${time}`}
-              {p.updatedAt && (
+              {p.updatedAt && clock(p.updatedAt) !== time && (
                 <span className="ml-0.5 font-normal text-neutral-600">
                   {' '}· updated {p.updatedAt.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}
                 </span>
@@ -127,7 +129,7 @@ export function Receipt(props: Props) {
             </div>
             <p className="text-xs text-neutral-600" aria-live="polite">
               {anySaved
-                ? `I’ll hold these in Bevel. Students see them once you send ${courseCode} to Canvas, and until then you can change any of them.`
+                ? requestLine(done, p.waiting, p.outcomes, done.filter((v) => p.outcomes[v.id] === 'saved' && v.clause && leftSettings(v, dOf(v.id), p.timezone).length > 0).length)
                 : done.every((v) => p.outcomes[v.id] === 'dismissed')
                   ? `You dismissed these without deciding, so ${courseCode} stays as it was.`
                   : done.every((v) => p.outcomes[v.id] === 'rejected')
@@ -138,25 +140,22 @@ export function Receipt(props: Props) {
             </p>
           </div>
       </header>
-      <RequestCheck
-        done={done}
-        waiting={p.waiting}
-        outcomes={p.outcomes}
-        partly={done.filter((v) => p.outcomes[v.id] === 'saved' && v.clause && leftSettings(v, dOf(v.id), p.timezone).length > 0).length}
-      />
       <ul>
         {done.map((v) => {
           const o = p.outcomes[v.id];
           const off = o === 'dismissed' ? [] : mismatchesFor(v, dOf(v.id), sourceOn, o === 'saved');
           return (
             <li key={v.id} className="flex items-start gap-3 border-t px-4 py-2.5 first:border-t-0">
-              <OutcomeIcon outcome={o} view={v} />
+              <span className="flex h-5 w-8 flex-shrink-0 items-center justify-center">
+                <OutcomeIcon outcome={o} view={v} />
+              </span>
               <div className="min-w-0 flex-1">
                 <p className={cn('text-sm font-medium', o !== 'saved' && 'text-neutral-600')}>
                   {v.type === 'delete' ? `Delete “${v.title}”` : v.title}
                   <span className="ml-2 text-xs font-normal text-neutral-600">
-                    {label(o, v, dOf(v.id))}
-                    {p.revising[v.id] && ' · you’re adjusting it above'}
+                    {/* The icon already says "saved"; the label only speaks up for anything else. */}
+                    {o === 'saved' && v.type !== 'delete' ? '' : label(o, v, dOf(v.id))}
+                    {p.revising[v.id] && 'You’re adjusting it above'}
                   </span>
                 </p>
                 <p className="text-xs text-neutral-600">{detail(o, v, p)}</p>
@@ -200,14 +199,14 @@ export function Receipt(props: Props) {
                 ))}
               </div>
               {o === 'saved' && !p.revising[v.id] && (
-                <div className="flex flex-wrap gap-x-4 gap-y-1">
+                <div className="-my-1 flex flex-wrap gap-x-1 gap-y-1">
                   {v.type !== 'delete' && (
-                    <button type="button" onClick={() => p.onRevise(v.id)} className="bv-press inline-flex items-center gap-1 text-xs text-primary-700 hover:text-primary-900">
+                    <button type="button" onClick={() => p.onRevise(v.id)} className={cn(GHOST, 'mx-0 text-primary-700 hover:text-primary-900')}>
                       <Pencil className="h-3.5 w-3.5" aria-hidden />
                       Adjust what’s saved
                     </button>
                   )}
-                  <button type="button" onClick={() => p.onPutBack(v.id)} className="bv-press inline-flex items-center gap-1 text-xs text-neutral-600 hover:text-foreground">
+                  <button type="button" onClick={() => p.onPutBack(v.id)} className={cn(GHOST, 'mx-0 text-neutral-600 hover:text-foreground')}>
                     <Undo2 className="h-3.5 w-3.5" aria-hidden />
                     {v.type === 'delete' ? 'Keep the module after all' : 'Undo this change'}
                   </button>
@@ -217,14 +216,14 @@ export function Receipt(props: Props) {
                 <button
                   type="button"
                   onClick={() => (o === 'dismissed' ? p.onBringBack(v.id) : p.onReconsider(v.id))}
-                  className="bv-press inline-flex items-center gap-1 text-xs text-primary-700 hover:text-primary-900"
+                  className={cn(GHOST, 'mx-0 text-primary-700 hover:text-primary-900')}
                 >
                   <RotateCcw className="h-3.5 w-3.5" aria-hidden />
                   {o === 'dismissed' ? 'Bring it back to review' : 'Reconsider it'}
                 </button>
               )}
               {o === 'putBack' && (
-                <button type="button" onClick={() => p.onSaveAgain(v.id)} className="bv-press inline-flex items-center gap-1 text-xs text-primary-700 hover:text-primary-900">
+                <button type="button" onClick={() => p.onSaveAgain(v.id)} className={cn(GHOST, 'mx-0 text-primary-700 hover:text-primary-900')}>
                   <RotateCcw className="h-3.5 w-3.5" aria-hidden />
                   {v.type === 'delete' ? 'Mark for deletion again' : 'Redo this change'}
                 </button>
@@ -267,7 +266,7 @@ function label(o: Outcome, v: ChangeView, d: Decisions): string {
 }
 
 function OutcomeIcon({ outcome, view }: { outcome: Outcome; view: ChangeView }) {
-  const cls = 'mt-0.5 h-4 w-4 flex-shrink-0';
+  const cls = 'h-4 w-4 flex-shrink-0';
   if (outcome === 'saved' && view.type === 'delete') return <Trash2 className={cn(cls, 'text-red-500')} aria-hidden />;
   if (outcome === 'saved') return <CheckCircle2 className={cn(cls, 'text-primary-600')} aria-hidden />;
   if (outcome === 'dismissed') return <CircleSlash className={cn(cls, 'text-neutral-400')} aria-hidden />;
@@ -280,8 +279,9 @@ function RecordDetail({ label, what, children }: { label?: string; what: string;
   const [open, setOpen] = useState(false);
   return (
     <>
-      <button type="button" aria-expanded={open} onClick={() => setOpen((v) => !v)} className="mt-0.5 text-xs text-primary-700 hover:text-primary-900">
+      <button type="button" aria-expanded={open} onClick={() => setOpen((v) => !v)} className={cn(GHOST, 'mt-0.5 gap-0.5 text-primary-700 hover:text-primary-900')}>
         {open ? `Hide ${what}` : `Show ${what}`}
+        <ChevronDown className={cn('bv-chevron h-3.5 w-3.5', open && 'rotate-180')} aria-hidden />
       </button>
       {open && (
         <div className="bv-reveal mt-1.5 space-y-1.5 rounded-xl border bg-white px-3 py-2 text-[13px] leading-relaxed text-neutral-800">
@@ -343,20 +343,10 @@ function RecordBody({ view, d, timezone, made }: { view: ChangeView; d: Decision
 }
 
 /** The record checked against the person's own request: every ask is accounted for. */
-function RequestCheck({
-  done,
-  waiting,
-  outcomes,
-  partly,
-}: {
-  done: ChangeView[];
-  waiting: ChangeView[];
-  outcomes: Record<string, Outcome>;
-  /** Saved, but with a setting from the request left as is. */
-  partly: number;
-}) {
+/** The receipt checked against the request, in one line: what was asked, and where each ask stands. */
+function requestLine(done: ChangeView[], waiting: ChangeView[], outcomes: Record<string, Outcome>, partly: number): string {
   const asks = [...done, ...waiting].filter((v) => v.clause);
-  if (asks.length === 0) return null;
+  if (asks.length === 0) return 'Held in Bevel until you send the course to Canvas.';
   const made = done.filter((v) => v.clause && v.type !== 'delete' && outcomes[v.id] === 'saved').length;
   const marked = done.filter((v) => v.clause && v.type === 'delete' && outcomes[v.id] === 'saved').length;
   const declined = done.filter((v) => v.clause && outcomes[v.id] === 'rejected').length;
@@ -371,11 +361,7 @@ function RequestCheck({
     undone > 0 ? `${undone} undone by you` : '',
     dismissed > 0 ? `${dismissed} dismissed by you` : '',
   ].filter(Boolean);
-  return (
-    <p className={cn('border-b px-4 py-1.5 text-xs', partly > 0 ? 'bg-amber-50/60 text-amber-900' : 'text-neutral-700')}>
-      Checked against your request. You asked for {plural(asks.length, 'thing')}: {parts.join(', ')}.
-    </p>
-  );
+  return `You asked for ${plural(asks.length, 'thing')}: ${parts.join(', ')}.`;
 }
 
 function stamp(d: Date) {
@@ -390,9 +376,10 @@ function History({ entries }: { entries: HistoryEntry[] }) {
   const [open, setOpen] = useState(false);
   if (entries.length < 2) return null;
   return (
-    <div className="border-t px-4 py-2 text-xs text-neutral-600">
-      <button type="button" aria-expanded={open} onClick={() => setOpen((v) => !v)} className="bv-press text-primary-700 hover:text-primary-900">
+    <div className="border-t py-2 pr-4 pl-[3.75rem] text-xs text-neutral-600">
+      <button type="button" aria-expanded={open} onClick={() => setOpen((v) => !v)} className={cn(GHOST, 'gap-0.5 text-primary-700 hover:text-primary-900')}>
         {open ? 'Hide history' : `History (${entries.length})`}
+        <ChevronDown className={cn('bv-chevron h-3.5 w-3.5', open && 'rotate-180')} aria-hidden />
       </button>
       {open && (
         <ol className="bv-reveal mt-1 space-y-0.5">
@@ -410,12 +397,12 @@ function History({ entries }: { entries: HistoryEntry[] }) {
 
 function RecordActions({ record, name }: { record: string; name: string }) {
   return (
-    <div className="flex flex-shrink-0 items-center gap-3">
-      <CopyButton key={record} text={record} label="Copy record" />
+    <div className="flex flex-shrink-0 items-center gap-1">
+      <CopyButton key={record} text={record} label="Copy record" className="mx-0" />
       <button
         type="button"
         onClick={() => download(name, record)}
-        className="bv-press inline-flex items-center gap-1 text-xs text-neutral-600 hover:text-foreground"
+        className={cn(GHOST, 'mx-0 text-neutral-600 hover:text-foreground')}
       >
         <Download className="h-3.5 w-3.5" aria-hidden />
         Download record

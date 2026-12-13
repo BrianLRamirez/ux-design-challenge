@@ -18,7 +18,7 @@ export function BevelMark({ className }: { className?: string }) {
  * neutral border, flat). The Bevel mark in its header is the brand; the card itself stays plain.
  */
 export function BevelCard({ children, className }: { children: ReactNode; className?: string }) {
-  return <div className={cn('bv-enter overflow-hidden rounded-2xl border border-neutral-300 bg-card', className)}>{children}</div>;
+  return <div className={cn('bv-enter bv-card overflow-hidden rounded-2xl border border-neutral-300 bg-card', className)}>{children}</div>;
 }
 
 /**
@@ -49,7 +49,7 @@ export function DecisionControl({
 }) {
   const options: { id: Choice; label: string; Icon: typeof Check }[] = [
     { id: 'approve', label: labels.approve, Icon: Check },
-    ...(noHold ? [] : [{ id: undefined, label: 'Not yet', Icon: Clock }]),
+    { id: undefined, label: 'Not yet', Icon: Clock },
     { id: 'reject', label: labels.reject, Icon: X },
   ];
   const current = options.findIndex((o) => o.id === value);
@@ -72,7 +72,7 @@ export function DecisionControl({
       aria-label={`Decision for ${title}`}
       onKeyDown={move}
       // One width for every row's control, so the columns line up and nothing shifts.
-      className="inline-flex min-w-[16.75rem] rounded-lg border bg-muted/60 p-[3px]"
+      className="inline-flex w-[17rem] rounded-lg border bg-muted/60 p-[3px]"
     >
       {options.map((o, i) => {
         const on = value === o.id && (o.id !== undefined || held);
@@ -84,13 +84,15 @@ export function DecisionControl({
             aria-checked={on}
             tabIndex={i === (current >= 0 && (value !== undefined || held) ? current : 0) ? 0 : -1}
             onClick={() => onChange(o.id)}
+            // Adjusting a saved change: "Not yet" means nothing, but its slot stays so nothing shifts.
+            disabled={noHold && o.id === undefined}
             className={cn(
               'bv-press inline-flex h-6 flex-auto items-center justify-center gap-1 rounded px-2.5 text-xs font-medium whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary-500',
               // Hover previews the chosen chip, in the color that choice would take; pressing
               // settles it (scale 0.97 from bv-press). No grey pressed state.
-              !on && 'text-neutral-600 hover:bg-white hover:text-neutral-900 hover:shadow-sm hover:ring-1 hover:ring-neutral-200',
-              !on && o.id === 'approve' && !danger && 'hover:bg-primary-50 hover:text-primary-800 hover:ring-primary-200',
-              !on && o.id === 'approve' && danger && 'hover:bg-red-50 hover:text-red-700 hover:ring-red-200',
+              !on && 'text-neutral-600 hover:bg-white/70 hover:text-neutral-900 disabled:pointer-events-none disabled:opacity-40',
+              !on && o.id === 'approve' && !danger && 'hover:bg-primary-50 hover:text-primary-800',
+              !on && o.id === 'approve' && danger && 'hover:bg-red-50 hover:text-red-700',
               !on && o.id === 'approve' && waiting > 0 && 'bg-primary-50 text-primary-800 ring-1 ring-primary-200',
               on && o.id === 'approve' && (danger ? 'bg-red-600 text-white shadow-sm hover:bg-red-700' : 'bg-primary-700 text-white shadow-sm hover:bg-primary-800'),
               on && o.id === undefined && 'bg-white text-neutral-900 shadow-sm ring-1 ring-neutral-300',
@@ -186,7 +188,7 @@ function Piece({ piece }: { piece: InlinePiece }) {
       </del>
     );
   return (
-    <ins className="rounded bg-primary-50 px-0.5 text-primary-800 underline decoration-primary-500 decoration-[1.5px] underline-offset-[3px]">
+    <ins className="rounded bg-primary-100 px-0.5 text-primary-900 no-underline">
       <span className="sr-only">Added: </span>
       {piece.text}
     </ins>
@@ -225,7 +227,7 @@ export function KeepToggle({
             'bv-press rounded px-2 py-0.5 disabled:opacity-50',
             !undecided && kept === o.on
               ? 'bg-white font-medium text-neutral-900 shadow-sm ring-1 ring-neutral-300'
-              : 'text-neutral-500 hover:bg-white hover:text-neutral-900 hover:shadow-sm hover:ring-1 hover:ring-neutral-200',
+              : 'text-neutral-500 hover:bg-white/70 hover:text-neutral-900',
           )}
         >
           {o.label}
@@ -236,6 +238,9 @@ export function KeepToggle({
 }
 
 /** Copies text and says so for a moment. */
+/** Every text button: a 28px container on hover, 8px corners, so each one reads as pressable. */
+export const GHOST = 'bv-press -mx-2 inline-flex h-7 items-center gap-1.5 rounded-lg px-2 text-xs hover:bg-muted';
+
 export function CopyButton({ text, label, className }: { text: string; label: string; className?: string }) {
   const [done, setDone] = useState(false);
   return (
@@ -246,7 +251,7 @@ export function CopyButton({ text, label, className }: { text: string; label: st
         setDone(true);
         window.setTimeout(() => setDone(false), 1600);
       }}
-      className={cn('bv-press inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground', className)}
+      className={cn(GHOST, 'text-muted-foreground hover:text-foreground', className)}
     >
       {done ? <Check className="h-3.5 w-3.5 text-primary-600" aria-hidden /> : <Copy className="h-3.5 w-3.5" aria-hidden />}
       {done ? 'Copied' : label}

@@ -25,12 +25,13 @@ export function WholePage({ view, decisions: given }: { view: PageView; decision
         onClick={() => setOpen((v) => !v)}
         className="flex w-full items-center gap-1.5 px-3 py-2 text-left text-xs font-medium text-neutral-700 hover:bg-muted/50"
       >
-        <ChevronDown className={cn('bv-chevron h-3.5 w-3.5', !open && '-rotate-90')} aria-hidden />
         {open ? 'Hide the whole page' : 'Read the whole page'}
+        <ChevronDown className={cn('bv-chevron h-3.5 w-3.5', open && 'rotate-180')} aria-hidden />
       </button>
       {open && (
         <div className="bv-reveal border-t">
-          <div role="radiogroup" aria-label="How to show the page" className="flex gap-1 border-b px-3 py-1.5 text-xs">
+          <div className="border-b px-3 py-2">
+          <div role="radiogroup" aria-label="How to show the page" className="inline-flex rounded-lg border bg-muted/60 p-[3px] text-xs">
             {[
               { on: false, label: 'With changes marked' },
               { on: true, label: 'As students will see it' },
@@ -42,13 +43,14 @@ export function WholePage({ view, decisions: given }: { view: PageView; decision
                 aria-checked={clean === o.on}
                 onClick={() => setClean(o.on)}
                 className={cn(
-                  'bv-press rounded px-2 py-0.5',
-                  clean === o.on ? 'bg-white font-medium text-neutral-900 shadow-sm ring-1 ring-border' : 'text-neutral-600 hover:bg-white hover:text-neutral-900 hover:shadow-sm hover:ring-1 hover:ring-neutral-200',
+                  'bv-press rounded px-2 py-0.5 font-medium',
+                  clean === o.on ? 'bg-white text-neutral-900 shadow-sm ring-1 ring-neutral-300' : 'text-neutral-500 hover:bg-white/70 hover:text-neutral-900',
                 )}
               >
                 {o.label}
               </button>
             ))}
+          </div>
           </div>
         <div className="course-html bg-white px-5 py-4">
           {groupLines(view.body.lines).map((block, i) =>

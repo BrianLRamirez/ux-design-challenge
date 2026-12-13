@@ -77,12 +77,12 @@ export function ChangeRow(props: RowProps) {
     <section
       data-change={view.id}
       aria-labelledby={`${uid}-title`}
-      className={cn('border-t transition-colors duration-200 first:border-t-0', isDelete && choice === 'approve' && 'bg-red-50/50', rejected && 'bg-neutral-50/80')}
+      className={cn('scroll-mt-4 border-t transition-colors duration-200 first:border-t-0', isDelete && choice === 'approve' && 'bg-red-50/50', rejected && 'bg-neutral-50/80')}
     >
       <div className="flex items-start gap-3 px-4 py-3">
         <span
           className={cn(
-            'mt-0.5 flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg',
+            'flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg',
             isDelete ? (choice === 'approve' ? 'bg-red-100 text-red-600' : 'bg-neutral-100 text-neutral-600') : 'bg-primary-50 text-primary-700',
             rejected && 'bg-neutral-100 text-neutral-400',
           )}
@@ -96,7 +96,7 @@ export function ChangeRow(props: RowProps) {
             aria-expanded={open}
             aria-controls={`${uid}-detail`}
             aria-describedby={`${uid}-summary`}
-            className="group inline-flex max-w-full items-baseline gap-x-2 rounded-sm text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500"
+            className="group mt-1.5 flex w-fit max-w-full items-baseline gap-x-2 rounded-sm text-left focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary-500"
           >
             <span
               id={`${uid}-title`}
@@ -110,12 +110,12 @@ export function ChangeRow(props: RowProps) {
               <ChevronDown className={cn('bv-chevron h-3.5 w-3.5', open && 'rotate-180')} aria-hidden />
             </span>
           </button>
-          <p id={`${uid}-summary`} className={cn('mt-0.5 text-[13px] leading-snug', rejected ? 'text-muted-foreground' : 'text-neutral-700')}>
+          <p id={`${uid}-summary`} className={cn('text-[13px] leading-5', rejected ? 'text-muted-foreground' : 'text-neutral-700')}>
             <span>{rejected ? staysAs(view, decisions, timezone) : summarize(view, decisions, timezone)}</span>
           </p>
           {!rejected && <RowFlags {...props} />}
         </div>
-        <div className="flex-shrink-0 pt-0.5">
+        <div className="flex-shrink-0">
           <DecisionControl
             title={view.title}
             value={choice}
@@ -159,7 +159,7 @@ export function ChangeRow(props: RowProps) {
             </p>
             <CopyButton
               text={beforeAfterText(view, decisions, timezone, true, decisions.choice[view.id] !== undefined)}
-              label={view.type === 'delete' ? 'Copy what’s deleted' : 'Copy before and after for faculty'}
+              label={view.type === 'delete' ? 'Copy what’s deleted' : 'Copy before and after'}
             />
           </div>
         </div>
@@ -238,13 +238,10 @@ function RowFlags({ view, all, decisions, timezone, sourceOn, revising, onCancel
       </Flag>,
     );
   else if (!revising && flags.length === 0 && view.type !== 'delete' && needsALook(view).length === 0 && decisions.choice[view.id] === 'approve') {
-    // Say plainly what's in it beyond the request, so "approved" doesn't overstate.
-    const follows = view.hunks.some((h) => h.provenance.kind === 'follows' && !decisions.undone[h.hunk.id]);
-    const what = view.type === 'settings' && view.noun === 'Assignment' ? 'instructions' : view.type === 'settings' ? 'prompt' : 'wording';
     flags.push(
       <Flag key="ready" tone="slate">
         <Check className="h-3 w-3" aria-hidden />
-        {follows ? `Matches your request, with the ${what} reworded to match` : 'Matches your request'}
+        Matches your request
       </Flag>,
     );
   }
@@ -275,7 +272,7 @@ function RowFlags({ view, all, decisions, timezone, sourceOn, revising, onCancel
 function Asked({ clause }: { clause: string }) {
   return (
     <figure className="mb-3 border-l-2 border-primary-300 pl-3">
-      <figcaption className="text-xs font-medium text-primary-700">You asked</figcaption>
+      <figcaption className="text-xs font-medium text-neutral-500">You asked</figcaption>
       <blockquote className="text-[13px] text-neutral-600 italic">“{clause}”</blockquote>
     </figure>
   );
@@ -293,7 +290,7 @@ function SettingsDetail({ view, all, decisions, timezone, onKeepHunk, onPick, so
         <thead className="text-left text-xs text-muted-foreground">
           <tr>
             <th scope="col" className="w-24 px-3 py-1.5 font-medium">Setting</th>
-            <th scope="col" className="w-[30%] px-3 py-1.5 font-medium">Now</th>
+            <th scope="col" className="w-40 px-3 py-1.5 font-medium">Now</th>
             <th scope="col" className="px-3 py-1.5 font-medium">{rejected ? 'Stays' : 'After you save'}</th>
             {!rejected && (
               <th scope="col" className="w-44 px-3 py-1.5 text-right font-medium">
@@ -331,7 +328,7 @@ function SettingsDetail({ view, all, decisions, timezone, onKeepHunk, onPick, so
                 {!rejected && (
                   <td className="px-3 py-1.5 text-right">
                     {own ? (
-                      guess && <span className="text-xs text-amber-800">Pick a date below</span>
+                      null
                     ) : (
                       <KeepToggle kept={!left} onChange={(k) => onPick(s.field, k ? fieldTo(s.field) : fieldFrom(s.field))} />
                     )}
@@ -416,7 +413,9 @@ function Interpretation({
       <p>
         {confirmed
           ? 'You can still change it:'
-          : `I went with ${formatDayLong(agentValue, timezone)}, ${note.why}. ${armed ? 'Pick the one the professor meant and I’ll approve this:' : 'Pick the one the professor meant:'}`}
+          : armed
+            ? 'Pick the one the professor meant and I’ll approve this.'
+            : 'Pick the one the professor meant.'}
       </p>
       {baseStays && (
         <p className="mt-1 font-medium">
@@ -449,7 +448,7 @@ function Interpretation({
             className={cn(
               'bv-press rounded-lg border px-2.5 py-1.5 text-left focus-visible:outline-2 focus-visible:outline-primary-500',
               confirmed && picked === o.value
-                ? 'border-primary-600 bg-primary-50 ring-1 ring-primary-600'
+                ? 'border-neutral-300 bg-white shadow-sm ring-1 ring-neutral-300'
                 : confirmed
                   ? 'border-border bg-white hover:border-neutral-400'
                   : 'border-amber-300 bg-white hover:border-amber-500',
@@ -590,7 +589,7 @@ function Origin({ h, reviewed }: { h: HunkView; reviewed: boolean }) {
   const p = h.provenance;
   if (p.kind === 'asked')
     return (
-      <p className="mt-1 flex items-center gap-1.5 text-xs text-primary-800">
+      <p className="mt-1 flex items-center gap-1.5 text-xs text-neutral-500">
         <CornerDownRight className="h-3.5 w-3.5" aria-hidden />
         From your request
       </p>
@@ -631,8 +630,7 @@ function PageDetail({ view, all, decisions, onKeepHunk, sourceOn, timezone }: Ro
   );
 }
 
-function DeleteDetail({ view, decisions }: RowProps & { view: DeleteView }) {
-  const choice = decisions.choice[view.id];
+function DeleteDetail({ view }: RowProps & { view: DeleteView }) {
   const items = view.change.items;
   return (
     <div className="space-y-2">
@@ -668,13 +666,7 @@ function DeleteDetail({ view, decisions }: RowProps & { view: DeleteView }) {
       <p className="flex items-start gap-1.5 text-xs text-red-800">
         <AlertTriangle className="mt-px h-3.5 w-3.5 flex-shrink-0" aria-hidden />
         <span>
-          <strong className="font-medium">Once the course is sent to Canvas, this can’t be undone.</strong> If students
-          handed in work to these last term, it goes too.{' '}
-          {choice === 'approve'
-            ? 'Marked for deletion: it goes when you send the course to Canvas.'
-            : choice === 'reject'
-              ? 'You chose not to delete it, so it stays.'
-              : 'Nothing is deleted unless you choose Delete.'}
+          <strong className="font-medium">Can’t be undone once sent.</strong> Work students handed in to these goes too.
         </span>
       </p>
     </div>

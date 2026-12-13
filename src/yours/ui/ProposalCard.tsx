@@ -46,9 +46,12 @@ export function ProposalCard(p: Props) {
   const canFinish = t.edits + t.deletes + t.skipped + t.kept > 0;
   return (
     <BevelCard>
-      <header className="flex flex-wrap items-center justify-between gap-3 border-b py-3 pr-4 pl-6">
+      <header className="flex flex-wrap items-center justify-between gap-3 border-b px-4 py-3">
         <div className="flex items-center gap-3">
-          <BevelMark className="h-5 w-5 text-primary-700" />
+          {/* Same 32px slot as the row icons, so every title starts on one line. */}
+          <span className="flex h-8 w-8 flex-shrink-0 items-center justify-center">
+            <BevelMark className="h-5 w-5 text-primary-700" />
+          </span>
           <div>
             <h3 className="text-sm font-semibold">
               {editing ? 'Adjusting what you saved' : p.leftover ? (t.undecided === 0 ? 'Ready to save' : 'Still waiting on you') : p.title}
@@ -94,9 +97,9 @@ export function ProposalCard(p: Props) {
       </div>
 
       <footer className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t px-4 py-3">
-        <div className="min-w-0 flex-1 basis-96 text-xs leading-relaxed text-neutral-600">
+        <div className="min-w-0 flex-1 basis-96 text-xs leading-5 text-neutral-600">
           {/* One line: the only thing Save needs explaining is where it goes. */}
-          <p>Saves in Bevel. Students see nothing until you send {courseCode} to Canvas.</p>
+          {!p.leftover && <p>Saves in Bevel. Students see nothing until you send {courseCode} to Canvas.</p>}
           {savedOff.map((m) => (
             <p key={m.hunk.hunk.id} className="font-medium text-amber-800">
               {m.kind === 'stale'
@@ -128,11 +131,11 @@ export function ProposalCard(p: Props) {
             );
           })}
         </div>
-        <div className="ml-auto flex flex-shrink-0 items-center gap-2">
+        <div className="ml-auto flex flex-shrink-0 items-center gap-1">
           <CopyButton
             text={professorNote(p.all.filter((v) => p.views.includes(v) || p.saved.includes(v)), p.decisions, p.course, p.timezone, p.all.filter((v) => !p.views.includes(v) && !p.saved.includes(v)))}
             label="Note for the professor"
-            className="mr-1 h-8 rounded-lg px-2 hover:bg-muted"
+            className="mx-0 h-8 px-3"
           />
           {t.undecided > 0 && (
           <button
@@ -158,6 +161,7 @@ export function ProposalCard(p: Props) {
             onClick={p.onSave}
             disabled={!canFinish}
             aria-describedby={canFinish ? undefined : 'bv-save-hint'}
+            title={canFinish ? undefined : 'Decide on a change first'}
             className={cn(
               'bv-press inline-flex h-8 items-center gap-1.5 rounded-lg px-3.5 text-xs font-semibold disabled:cursor-not-allowed disabled:bg-neutral-100 disabled:text-neutral-500',
               t.edits > 0 || t.deletes > 0 || !canFinish
