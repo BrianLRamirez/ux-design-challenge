@@ -19,7 +19,7 @@ export function BevelMark({ className }: { className?: string }) {
  * neutral border, flat). The Bevel mark in its header is the brand; the card itself stays plain.
  */
 export function BevelCard({ children, className }: { children: ReactNode; className?: string }) {
-  return <div className={cn('bv-enter bv-card overflow-hidden rounded-2xl border border-neutral-300 bg-neutral-50', className)}>{children}</div>;
+  return <div className={cn('bv-enter bv-card overflow-hidden rounded-2xl border border-neutral-300 bg-[#fcfcfc]', className)}>{children}</div>;
 }
 
 /**

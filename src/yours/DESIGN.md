@@ -9,7 +9,7 @@ tokens in `src/index.css`. Where a reason is my inference, it says *inferred*.
 **Cards stay flat: one 1px neutral border, no gradients, and four equal corners. The brand lives in the Bevel mark and the voice, not in the card's shape.**
 Why: depth and translucency are kept for things that float over content.
 
-**The card body is `neutral-50`, one step off the white page: just enough to read as its own surface, never grey enough to compete with the `muted` control fill. White panels inside it then sit one level up.**
+**The card body is #fcfcfc, a hair off the white page: just enough to read as its own surface, never grey enough to compete with the `muted` control fill. White panels inside it then sit one level up.**
 Why: MZ wanted the whole container separate from the page, "very minimal away from the background".
 
 **The card's header sits on a flat `primary-50` band with a `primary-100` rule under it. It is the only tinted strip on the card, and the receipt's header matches it.**
@@ -22,7 +22,7 @@ Why: the header is the level above the rows (what this batch is, and how far alo
 
 | Level | What | Radius | Surface |
 | --- | --- | --- | --- |
-| 1 | The card, the message box | 16 | `neutral-50` (#fafafa), 1px neutral-300 border |
+| 1 | The card, the message box | 16 | #fcfcfc, 1px neutral-300 border |
 | 2 | Panels inside a row: settings table, sentences, whole page, notes, record detail | 12 | White, 1px border-border; only an attention note gets a tint |
 | 3 | Controls: buttons, segmented controls, date choices, type icons | 8 | Muted fill or white |
 | 4 | Segments inside a control, inline marks | 4 | White chip with a thin ring |
