@@ -231,11 +231,14 @@ function Progress({
               <button
                 type="button"
                 onClick={() => jump(v.id)}
-                title={`${v.title}: ${s.label}`}
                 aria-label={`${v.title}: ${s.label}. Go to it.`}
-                className="bv-press flex h-7 w-7 items-center justify-center rounded-lg hover:bg-muted"
+                className="bv-press group relative flex h-7 w-7 items-center justify-center rounded-lg hover:bg-muted"
               >
                 <s.Icon className={cn('h-[18px] w-[18px]', s.tone)} aria-hidden />
+                {/* Says which change a mark is and where it stands, without a click. */}
+                <span className="bv-tip" aria-hidden>
+                  <span className="font-medium">{v.title}</span> · {s.label}
+                </span>
               </button>
             </li>
           );

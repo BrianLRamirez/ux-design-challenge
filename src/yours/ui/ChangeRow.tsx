@@ -82,15 +82,21 @@ export function ChangeRow(props: RowProps) {
       className={cn('scroll-mt-4 border-t transition-colors duration-200 first:border-t-0', isDelete && choice === 'approve' && 'bg-red-50/50', rejected && 'bg-neutral-50/80')}
     >
       <div className="flex items-start gap-3 px-4 py-3">
-        <span
+        {/* The tile opens the row too, like the title: it's the biggest thing to aim at. Keyboard
+            users get the title button, so this one stays out of the tab order. */}
+        <button
+          type="button"
+          tabIndex={-1}
+          aria-hidden
+          onClick={onToggleOpen}
           className={cn(
-            'flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg',
+            'bv-press flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg',
             isDelete ? (choice === 'approve' ? 'bg-red-100 text-red-600' : 'bg-neutral-100 text-neutral-600') : 'bg-primary-50 text-primary-700',
             rejected && 'bg-neutral-100 text-neutral-400',
           )}
         >
           <Icon className="h-5 w-5" aria-hidden />
-        </span>
+        </button>
         <div className="min-w-0 flex-1">
           <button
             type="button"

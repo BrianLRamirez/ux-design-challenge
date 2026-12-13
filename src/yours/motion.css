@@ -65,3 +65,46 @@
     transition: none;
   }
 }
+
+/* Tooltip for the progress marks: waits a beat so a passing cursor doesn't flash it, then
+   appears fast from just above where it settles. 8px radius, the control level. */
+.bv-tip {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 50%;
+  z-index: 10;
+  pointer-events: none;
+  white-space: nowrap;
+  border-radius: 8px;
+  background: var(--color-neutral-900);
+  color: white;
+  padding: 4px 8px;
+  font-size: 12px;
+  line-height: 16px;
+  opacity: 0;
+  transform: translate(-50%, -2px) scale(0.97);
+  transform-origin: top center;
+  transition:
+    opacity 125ms var(--bv-ease-out),
+    transform 125ms var(--bv-ease-out);
+}
+@media (hover: hover) and (pointer: fine) {
+  .group:hover > .bv-tip {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1);
+    transition-delay: 300ms;
+  }
+}
+.group:focus-visible > .bv-tip {
+  opacity: 1;
+  transform: translate(-50%, 0) scale(1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .bv-tip {
+    transform: translate(-50%, 0);
+  }
+  .group:hover > .bv-tip,
+  .group:focus-visible > .bv-tip {
+    transform: translate(-50%, 0);
+  }
+}
