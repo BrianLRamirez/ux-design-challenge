@@ -52,6 +52,8 @@ export function ProposalCard(p: Props) {
       .map((m) => ({ ...m, view: v })),
   );
   const canFinish = t.edits + t.deletes + t.skipped + t.kept > 0;
+  // Rejecting a saved change while adjusting takes it back: say that, not "no changes".
+  const takeBack = p.revising.filter((id) => !p.unedited.includes(id) && p.decisions.choice[id] === 'reject').length;
   const unedited = !canFinish && p.unedited.length > 0;
   return (
     <BevelCard>
@@ -104,7 +106,7 @@ export function ProposalCard(p: Props) {
           ) : (
             !p.leftover && <p>Saves in Bevel. Students see nothing until you send {courseCode} to Canvas.</p>
           )}
-          {savedOff.map((m) => (
+          {canFinish && savedOff.map((m) => (
             <p key={m.hunk.hunk.id} className="font-medium text-amber-800">
               {m.kind === 'stale'
                 ? `Saving this leaves ${m.view.title} saying “${changedPhrase(m.hunk.hunk.before, m.hunk.hunk.after, 'after')}”, but ${notMoving(p.all, p.decisions, m.sourceId, p.timezone)}.`
@@ -160,13 +162,19 @@ export function ProposalCard(p: Props) {
             disabled={!canFinish}
             aria-describedby={canFinish ? undefined : 'bv-save-hint'}
             className={cn(
-              'bv-press inline-flex h-8 w-48 items-center justify-center gap-1.5 rounded-lg px-3.5 text-xs font-semibold disabled:cursor-not-allowed disabled:bg-neutral-100 disabled:text-neutral-500',
+              'bv-press inline-flex h-8 w-48 items-center justify-center gap-1.5 rounded-lg px-3.5 text-xs font-semibold whitespace-nowrap disabled:cursor-not-allowed disabled:bg-neutral-100 disabled:text-neutral-500',
               t.edits > 0 || t.deletes > 0 || !canFinish
                 ? 'bg-primary-700 text-white hover:bg-primary-800'
                 : 'bg-neutral-800 text-white hover:bg-neutral-900',
             )}
           >
-            {unedited ? 'No edits yet' : canFinish ? saveLabel(t) : 'Save'}
+            {unedited
+              ? 'No edits yet'
+              : takeBack > 0 && t.edits === 0 && t.deletes === 0
+                ? `Take back ${takeBack === 1 ? '1 saved change' : `${takeBack} saved changes`}`
+                : canFinish
+                  ? saveLabel(t)
+                  : 'Save'}
           </button>
         </div>
       </footer>

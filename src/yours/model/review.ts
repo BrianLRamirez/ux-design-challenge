@@ -390,7 +390,7 @@ export function saveLabel(t: Tally): string {
   if (edits === 0 && deletes === 0) {
     const no = t.skipped + t.kept;
     if (no === 0) return 'Nothing approved yet';
-    return t.undecided > 0 ? `Save ${no === 1 ? 'that answer' : `${no} answers`} (no changes)` : 'Finish without changes';
+    return t.undecided > 0 ? `Save ${no === 1 ? 'answer' : `${no} answers`}` : 'Finish without changes';
   }
   const parts: string[] = [];
   if (edits > 0) parts.push(`Save ${plural(edits, 'change')}`);
@@ -454,14 +454,16 @@ export function professorNote(
   setAside: ChangeView[] = [],
 ): string {
   const lower = (t: string) => t.charAt(0).toLowerCase() + t.slice(1);
+  const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
   const paras: string[] = [];
   const questions: string[] = [];
   const notDoing = [...setAside];
   // A sentence written to match another change, saved while that change isn't going ahead:
   // said out loud, so the professor never gets two dates without a word about it.
+  // Part of the plan: approved, or still undecided (the note describes undecided changes as planned).
   const going = (id: string) => {
-    const src = views.find((x) => x.id === id) ?? setAside.find((x) => x.id === id);
-    return !!src && d.choice[id] === 'approve' && !setAside.includes(src) && !settingLeft(src, d, 'due_at');
+    const src = views.find((x) => x.id === id);
+    return !!src && !setAside.includes(src) && d.choice[id] !== 'reject' && !settingLeft(src, d, 'due_at');
   };
   const titleOf = (id: string) => [...views, ...setAside].find((x) => x.id === id)?.title ?? 'the change it goes with';
   const outOfStep = (h: HunkView) => {
@@ -499,9 +501,11 @@ export function professorNote(
       for (const l of leftSettings(v, d, timezone))
         questions.push(`You asked for ${v.title}'s ${NOUNS[l.field] ?? l.label.toLowerCase()} to be ${l.suggested}. I've left it at ${l.before} for now: is that still what you want?`);
       if (bits.length === 0 && !reworded) continue;
-      let text = bits.length ? `${v.title}: ${listJoin(bits)}.` : `${v.title}:`;
-      if (reworded) text += ` The ${v.noun === 'Assignment' ? 'instructions' : 'prompt'} will read differently to match:`;
-      paras.push(text + quoteHunks(keptHunks(v, d)));
+      // The title on its own line: titles carry their own colons ("Week 3 Discussion: Ethics…").
+      const body = [bits.length ? `${cap(listJoin(bits))}.` : '', reworded ? `The ${v.noun === 'Assignment' ? 'instructions' : 'prompt'} will read differently to match:` : '']
+        .filter(Boolean)
+        .join(' ');
+      paras.push(`${v.title}\n${body}${quoteHunks(keptHunks(v, d))}`);
       const i = v.interpretation;
       if (i && !(i.field in (d.picks[v.id] ?? {}))) {
         const f = v.change.fieldChanges.find((c) => c.field === i.field);
