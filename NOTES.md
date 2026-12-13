@@ -2,7 +2,7 @@
 
 ## What I changed and why
 
-The review is one card in the chat instead of a modal. It reads like the person's own request, checked off. The visual rules are in `src/yours/DESIGN.md`.
+The review is one card in the chat instead of a modal. It reads like the person's own request, checked off. The visual rules are in `src/yours/DESIGN.md`. Outside `src/yours`, I only narrowed the shared message box to chat width.
 
 - **One plain line per change** ("50 points · due Fri, Feb 12 · students upload a file"). Opening a change starts with **You asked**, quoting the person's own sentence, so they check the work against what they said.
 - **Settings show as Now / After you save. Text edits look like Google Docs suggestions**, showing only the sentences that change. The whole page is one click away, with changes marked or as students will see it.
