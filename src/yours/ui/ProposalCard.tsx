@@ -54,7 +54,7 @@ export function ProposalCard(p: Props) {
   const titleOf = (id: string) => p.all.find((v) => v.id === id)?.title ?? '';
   return (
     <BevelCard>
-      <header className="flex flex-wrap items-center justify-between gap-3 border-b px-4 py-3">
+      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-primary-100 bg-primary-50 px-4 py-3">
         <div className="flex items-start gap-3">
           {/* Same 32px column as the row icons, sitting on the title line, as in the record. */}
           <span className="flex h-5 w-8 flex-shrink-0 items-center justify-center">
@@ -206,10 +206,10 @@ function Progress({
                 type="button"
                 onClick={() => jump(v.id)}
                 aria-label={`${v.title}: ${s.label}`}
-                className="bv-press group relative flex h-7 w-7 items-center justify-center rounded-lg hover:bg-muted"
+                className="bv-press group relative flex h-7 w-7 items-center justify-center rounded-lg hover:bg-white"
               >
                 <s.Icon className={cn('h-[18px] w-[18px]', s.tone)} aria-hidden />
-                {/* Says which change a mark is and where it stands, without a click. */}
+                {/* Names the change; the icon already says where it stands. */}
                 <span className="bv-tip" aria-hidden>
                   {v.title}
                 </span>
