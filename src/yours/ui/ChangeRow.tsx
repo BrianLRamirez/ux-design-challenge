@@ -441,8 +441,10 @@ function Interpretation({
           </p>
         )}
         <p>
-          {confirmed && !shaky
-            ? 'You can still change it:'
+          {confirmed
+            ? shaky
+              ? 'Keep it, or switch to the earlier Wednesday:'
+              : 'You can still change it:'
             : armed
               ? 'Pick the one the professor meant and I’ll approve this.'
               : 'Pick the one the professor meant.'}

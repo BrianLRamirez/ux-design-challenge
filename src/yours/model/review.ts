@@ -497,7 +497,7 @@ export function professorNote(
       const reworded = keptHunks(v, d).length > 0;
       // Something the professor asked for that isn't happening yet is a question for them, not a footnote.
       for (const l of leftSettings(v, d, timezone))
-        questions.push(`For ${v.title}, I've kept the ${NOUNS[l.field] ?? l.label.toLowerCase()} at ${l.before} for now instead of ${l.suggested}. Should it change?`);
+        questions.push(`You asked for ${v.title}'s ${NOUNS[l.field] ?? l.label.toLowerCase()} to be ${l.suggested}. I've left it at ${l.before} for now: is that still what you want?`);
       if (bits.length === 0 && !reworded) continue;
       let text = bits.length ? `${v.title}: ${listJoin(bits)}.` : `${v.title}:`;
       if (reworded) text += ` The ${v.noun === 'Assignment' ? 'instructions' : 'prompt'} will read differently to match:`;
@@ -526,7 +526,7 @@ export function professorNote(
           questions.push(`Bevel suggested adding "${h.hunk.after}" to ${v.title}. I've left it out for now: do you want something like it there?`);
     } else {
       const kinds = v.change.items.map((i) => ITEM_NOUNS[i.type].replace(/^an? /, ''));
-      const spring = v.namesakes.length ? ` The spring ${listJoin(v.namesakes)} aren't touched.` : '';
+      const spring = v.namesakes.length ? ` The spring ${listJoin(v.namesakes)} are separate and stay.` : '';
       // Still undecided: ask rather than announce.
       if (d.choice[v.id] === undefined)
         questions.push(`OK to delete the old "${v.title}" module? Its ${listJoin(kinds)} go with it, and that can't be undone once it's in Canvas.${spring}`);
