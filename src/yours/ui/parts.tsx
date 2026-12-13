@@ -94,10 +94,13 @@ export function DecisionControl({
               !on && 'text-neutral-600 hover:bg-white/70 hover:text-neutral-900 disabled:pointer-events-none disabled:opacity-40',
               !on && o.id === 'approve' && !danger && 'hover:bg-primary-50 hover:text-primary-800',
               !on && o.id === 'approve' && danger && 'hover:bg-red-50 hover:text-red-700',
+              // Reject previews red, like Approve previews blue. On a delete, "Don't delete" is the
+              // safe choice, so it stays neutral and red stays with Delete.
+              !on && o.id === 'reject' && !danger && 'hover:bg-red-50 hover:text-red-700',
               !on && o.id === 'approve' && waiting > 0 && 'bg-primary-50 text-primary-800 ring-1 ring-primary-200',
               on && o.id === 'approve' && (danger ? 'bg-red-600 text-white shadow-sm hover:bg-red-700' : 'bg-primary-700 text-white shadow-sm hover:bg-primary-800'),
               on && o.id === undefined && 'bg-white text-neutral-900 shadow-sm ring-1 ring-neutral-300',
-              on && o.id === 'reject' && 'bg-white text-neutral-900 shadow-sm ring-1 ring-neutral-300',
+              on && o.id === 'reject' && (danger ? 'bg-white text-neutral-900 shadow-sm ring-1 ring-neutral-300' : 'bg-red-50 text-red-700 shadow-sm ring-1 ring-red-200'),
             )}
           >
             {o.id === 'approve' && waiting > 0 && !on ? (

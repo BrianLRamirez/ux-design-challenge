@@ -49,7 +49,8 @@ Why: more than that reads as a wall. Reviewers counted six stacked blocks on one
 
 ## Color
 
-**One hue family (Bevel's sky `primary-*`) for everything that's normal. One attention color, amber, only for "this needs you". Red only for the deletion.**
+**One hue family (Bevel's sky `primary-*`) for everything that's normal. One attention color, amber, only for "this needs you". Red only for deletion and Reject.**
+<!-- 2026-12-14, MZ: "reject hover is white, should be in red." Reject previews and settles in a light red; "Don't delete" stays neutral because it is the safe choice. -->
 Why: color should mean something. When five colors share a card, none of them stands out.
 <!-- 2026-10-27, Lumeria defense: "avoided red and green on purpose… Clay is saved for real attention." -->
 
