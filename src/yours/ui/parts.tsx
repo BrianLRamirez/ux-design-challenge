@@ -263,7 +263,9 @@ export function KeepToggle({
   undecided?: boolean;
 }) {
   return (
-    <div className={cn('grid w-40 grid-cols-2 rounded-lg border bg-muted/60 p-[3px] text-xs font-medium whitespace-nowrap', undecided && 'border-amber-300 ring-2 ring-amber-100')}>
+    // Same track as the decision control: a 4px gap keeps a hovered option's fill clear of the
+    // chosen chip, and the 4px inset keeps the 4px segments concentric with the 8px track.
+    <div className={cn('bv-seg grid w-42 grid-cols-2 gap-1 rounded-lg border bg-muted/60 p-[3px] text-xs font-medium whitespace-nowrap', undecided && 'border-amber-300 ring-2 ring-amber-100')}>
       {[
         { on: true, label: labels[0] },
         { on: false, label: labels[1] },

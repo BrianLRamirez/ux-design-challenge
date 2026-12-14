@@ -23,7 +23,7 @@ Why: the header is the level above the rows (what this batch is, and how far alo
 | 3 | Controls: buttons, segmented controls, date choices, type icons | 8 | Muted fill or white |
 | 4 | Segments inside a control, inline marks | 4 | White chip with a thin ring |
 
-Pills (the "waiting on you" flags) are 24px tall with a 12px radius. A segmented control's inset is 4px (3px padding plus its 1px border), so its 8px corner and the 4px segment inside stay concentric.
+Pills (the "waiting on you" flags) are 24px tall with a 12px radius. A segmented control's inset is 4px (3px padding plus its 1px border), so its 8px corner and the 4px segment inside stay concentric. Segments sit 4px apart in every segmented control and toggle (decision, keep or leave, whole page view), so a hovered option's fill never touches the chosen chip.
 Why: you can tell what holds what from its corners alone.
 
 **Progress reads like a to-do list: one mark per change, in row order, and "N of 4 decided". No legend of colored dots.**

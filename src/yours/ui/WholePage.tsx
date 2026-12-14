@@ -33,7 +33,7 @@ export function WholePage({ view, decisions: given }: { view: PageView; decision
       <Collapse open={open}>
         <div className="mt-1 overflow-hidden rounded-xl border">
           <div className="border-b px-3 py-2">
-          <div role="radiogroup" aria-label="How to show the page" className="inline-flex rounded-lg border bg-muted/60 p-[3px] text-xs">
+          <div role="radiogroup" aria-label="How to show the page" className="bv-seg inline-flex gap-1 rounded-lg border bg-muted/60 p-[3px] text-xs">
             {[
               { on: false, label: ACTION.changesMarked },
               { on: true, label: ACTION.studentView },

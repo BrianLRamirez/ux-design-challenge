@@ -128,7 +128,7 @@
     opacity 150ms var(--bv-ease-out);
 }
 /* A hovered option's fill fades in and out on the same ease-out as the chip. */
-.bv-seg > [role='radio'] {
+.bv-seg > :is(button, [role='radio']) {
   transition:
     transform 160ms var(--bv-ease-out),
     background-color 150ms var(--bv-ease-out),
