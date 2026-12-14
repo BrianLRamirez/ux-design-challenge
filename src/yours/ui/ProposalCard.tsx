@@ -200,7 +200,22 @@ function Progress({
   };
   return (
     <div className="flex items-center gap-2">
-      <ol className="flex items-center" aria-label="Where each change stands">
+      {/* After the first tooltip has shown, moving along the marks shows the next one at once. */}
+      <ol
+        className="flex items-center"
+        aria-label="Where each change stands"
+        onMouseOver={(e) => {
+          const ol = e.currentTarget;
+          if (!ol.dataset.warm && !ol.dataset.warming) {
+            ol.dataset.warming = '';
+            window.setTimeout(() => ol.matches(':hover') && (ol.dataset.warm = ''), 300);
+          }
+        }}
+        onMouseLeave={(e) => {
+          delete e.currentTarget.dataset.warm;
+          delete e.currentTarget.dataset.warming;
+        }}
+      >
         {views.map((v) => {
           const s = standing(v, decisions, all);
           return (
@@ -211,7 +226,8 @@ function Progress({
                 aria-label={`${v.title}: ${s.label}`}
                 className="bv-press group relative flex h-7 w-7 items-center justify-center rounded-lg hover:bg-white"
               >
-                <s.Icon className={cn('h-[18px] w-[18px]', s.tone)} aria-hidden />
+                {/* Keyed by state, so a new state settles in rather than swapping. */}
+                <s.Icon key={s.label} className={cn('bv-pop h-[18px] w-[18px]', s.tone)} aria-hidden />
                 {/* Names the change; the icon already says where it stands. */}
                 <span className="bv-tip" aria-hidden>
                   {v.title}

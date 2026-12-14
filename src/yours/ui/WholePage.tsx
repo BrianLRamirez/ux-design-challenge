@@ -1,6 +1,7 @@
 import { ChevronDown } from './icons';
 import { useState } from 'react';
 import { cn } from '@/lib/cn';
+import { Collapse } from './Collapse';
 import type { Decisions, PageView } from '../model/review';
 import type { DiffLine } from '../model/textDiff';
 import { GHOST, Suggestion } from './parts';
@@ -29,8 +30,8 @@ export function WholePage({ view, decisions: given }: { view: PageView; decision
         {ACTION.wholePage}
         <ChevronDown className={cn('bv-chevron h-3.5 w-3.5', open && 'rotate-180')} aria-hidden />
       </button>
-      {open && (
-        <div className="bv-reveal mt-1 overflow-hidden rounded-xl border">
+      <Collapse open={open}>
+        <div className="mt-1 overflow-hidden rounded-xl border">
           <div className="border-b px-3 py-2">
           <div role="radiogroup" aria-label="How to show the page" className="inline-flex rounded-lg border bg-muted/60 p-[3px] text-xs">
             {[
@@ -67,7 +68,7 @@ export function WholePage({ view, decisions: given }: { view: PageView; decision
           )}
         </div>
         </div>
-      )}
+      </Collapse>
     </div>
   );
 }

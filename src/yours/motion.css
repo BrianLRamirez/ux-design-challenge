@@ -1,8 +1,11 @@
 /*
  * Motion for the review, kept small and purposeful:
  * - press feedback on anything you click (scale 0.97, 160ms)
- * - details and new cards ease in from just above/below (200–240ms, strong ease-out)
- * Transitions, not keyframes, so a quick double-click retargets instead of restarting.
+ * - details open by growing their height and close a little faster (240ms / 180ms)
+ * - the chosen option's chip slides to the new choice (200ms)
+ * - a mark or flag that changes settles in from 90% (160ms)
+ * - new cards ease in from just below (240ms)
+ * All strong ease-out, all transitions, so a quick second click retargets instead of restarting.
  */
 :root {
   --bv-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
@@ -43,6 +46,117 @@
   transition: transform 200ms var(--bv-ease-out);
 }
 
+/* Details open and close by height, so the rows under them glide instead of jumping.
+   Grid rows 0fr ↔ 1fr animate to the content's real height without measuring it.
+   Closing is quicker than opening: the person is done with it. */
+.bv-collapse {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows 180ms var(--bv-ease-out),
+    opacity 120ms var(--bv-ease-out);
+}
+.bv-collapse[data-open] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  transition:
+    grid-template-rows 240ms var(--bv-ease-out),
+    opacity 200ms var(--bv-ease-out) 40ms;
+  @starting-style {
+    grid-template-rows: 0fr;
+    opacity: 0;
+  }
+}
+.bv-collapse > div {
+  display: flow-root; /* margins stay inside in both states, so the height never hops */
+  min-height: 0;
+  overflow: hidden;
+}
+/* Once open, focus rings and tooltips inside may reach past the edge again. */
+.bv-collapse[data-settled] > div {
+  overflow: visible;
+}
+
+/* The chosen option's chip slides to the new choice and takes its color on the way,
+   so the eye follows one object instead of seeing one chip vanish and another appear. */
+.bv-seg {
+  position: relative;
+}
+.bv-thumb {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  left: 0;
+  border-radius: 4px;
+  pointer-events: none;
+  opacity: 0;
+  transform: scale(0.96);
+  transition:
+    translate 200ms var(--bv-ease-out),
+    width 200ms var(--bv-ease-out),
+    transform 160ms var(--bv-ease-out),
+    background-color 160ms ease,
+    box-shadow 160ms ease,
+    opacity 150ms var(--bv-ease-out);
+}
+.bv-thumb[data-shown] {
+  opacity: 1;
+  transform: none;
+}
+/* Appearing from no choice: it fades in where it lands instead of sliding from the last one. */
+.bv-thumb[data-instant] {
+  transition:
+    transform 160ms var(--bv-ease-out),
+    opacity 150ms var(--bv-ease-out);
+}
+.bv-thumb[data-tone='approve'] {
+  background: var(--color-primary-700);
+  box-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
+}
+.bv-seg:has(> [aria-checked='true']:hover) > .bv-thumb[data-tone='approve'] {
+  background: var(--color-primary-800);
+}
+.bv-thumb[data-tone='delete'] {
+  background: var(--color-red-600);
+  box-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
+}
+.bv-seg:has(> [aria-checked='true']:hover) > .bv-thumb[data-tone='delete'] {
+  background: var(--color-red-700);
+}
+.bv-thumb[data-tone='hold'] {
+  background: white;
+  box-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 0 0 1px var(--color-neutral-300);
+}
+.bv-thumb[data-tone='reject'] {
+  background: var(--color-red-50);
+  box-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 0 0 1px var(--color-red-200);
+}
+.bv-thumb[data-tone='keep'] {
+  background: var(--color-primary-50);
+  box-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 0 0 1px var(--color-primary-200);
+}
+
+/* A progress mark or a flag that changes settles in from just smaller, so the change reads
+   as the same thing updating, without anything moving. */
+.bv-pop {
+  transition:
+    opacity 160ms var(--bv-ease-out),
+    transform 160ms var(--bv-ease-out);
+  @starting-style {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+}
+.bv-press.bv-pop {
+  transition:
+    transform 160ms var(--bv-ease-out),
+    opacity 160ms var(--bv-ease-out),
+    background-color 150ms ease,
+    color 150ms ease,
+    box-shadow 150ms ease;
+}
+
 /* One focus ring for everything in the review, so keyboard users see the same mark everywhere. */
 .bv-card :focus-visible {
   outline: 2px solid var(--color-primary-500);
@@ -63,6 +177,23 @@
   }
   .bv-chevron {
     transition: none;
+  }
+  /* Heights snap; the fade stays, so it's still clear what appeared. */
+  .bv-collapse,
+  .bv-collapse[data-open] {
+    transition: opacity 150ms ease;
+  }
+  .bv-thumb {
+    transform: none;
+    transition:
+      background-color 160ms ease,
+      box-shadow 160ms ease,
+      opacity 150ms ease;
+  }
+  .bv-pop {
+    @starting-style {
+      transform: none;
+    }
   }
 }
 
@@ -93,6 +224,13 @@
     opacity: 1;
     transform: translate(-50%, 0) scale(1);
     transition-delay: 300ms;
+  }
+}
+/* Once one tooltip has shown, the next appears with no wait and no animation. */
+@media (hover: hover) and (pointer: fine) {
+  [data-warm] .group:hover > .bv-tip {
+    transition-delay: 0ms;
+    transition-duration: 0ms;
   }
 }
 .group:focus-visible > .bv-tip {

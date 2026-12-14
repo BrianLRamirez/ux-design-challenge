@@ -1,5 +1,5 @@
 import { Check, Clock, Copy, HelpCircle, Trash2, X } from './icons';
-import { type KeyboardEvent, type ReactNode, useState } from 'react';
+import { type KeyboardEvent, type ReactNode, useLayoutEffect, useRef, useState } from 'react';
 import { cn } from '@/lib/cn';
 import type { Choice } from '../model/review';
 import { type InlinePiece, inlineEdit } from '../model/textDiff';
@@ -54,6 +54,34 @@ export function DecisionControl({
     { id: 'reject', label: labels.reject, Icon: X },
   ];
   const current = options.findIndex((o) => o.id === value);
+  // The chip behind the chosen option. It slides between options, so it's one element drawn
+  // under the buttons rather than a background on each.
+  const chosen = options.findIndex((o) => value === o.id && (o.id !== undefined || held));
+  const tone = chosen < 0 ? undefined : chosen === 0 ? (danger ? 'delete' : 'approve') : chosen === 1 ? 'hold' : danger ? 'keep' : 'reject';
+  // Keeps its last color while it fades out, so it doesn't turn blank first.
+  const [lastTone, setLastTone] = useState(tone);
+  if (tone && tone !== lastTone) setLastTone(tone);
+  const group = useRef<HTMLDivElement>(null);
+  const thumb = useRef<HTMLSpanElement>(null);
+  const shownAt = useRef(-1);
+  useLayoutEffect(() => {
+    const t = thumb.current;
+    const b = group.current?.querySelectorAll<HTMLElement>('[role="radio"]')[chosen];
+    if (!t || !b) {
+      shownAt.current = -1;
+      return;
+    }
+    // Appearing from no choice: land in place, then fade in. Changing choice: slide.
+    const appearing = shownAt.current < 0;
+    if (appearing) t.setAttribute('data-instant', '');
+    t.style.translate = `${b.offsetLeft}px 0`;
+    t.style.width = `${b.offsetWidth}px`;
+    if (appearing) {
+      void t.offsetWidth;
+      t.removeAttribute('data-instant');
+    }
+    shownAt.current = chosen;
+  }, [chosen]);
   const move = (e: KeyboardEvent<HTMLDivElement>) => {
     const step = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0;
     if (!step) return;
@@ -69,12 +97,14 @@ export function DecisionControl({
   };
   return (
     <div
+      ref={group}
       role="radiogroup"
       aria-label={`Decision for ${title}`}
       onKeyDown={move}
       // One width for every row's control, so the columns line up and nothing shifts.
-      className="grid w-[19rem] grid-cols-[1fr_5.25rem_1fr] rounded-lg border bg-muted/60 p-[3px]"
+      className="bv-seg grid w-[19rem] grid-cols-[1fr_5.25rem_1fr] rounded-lg border bg-muted/60 p-[3px]"
     >
+      <span ref={thumb} className="bv-thumb" data-tone={lastTone} data-shown={tone ? '' : undefined} aria-hidden />
       {options.map((o, i) => {
         const on = value === o.id && (o.id !== undefined || held);
         return (
@@ -88,7 +118,7 @@ export function DecisionControl({
             // Adjusting a saved change: "Not yet" means nothing, but its slot stays so nothing shifts.
             disabled={noHold && o.id === undefined}
             className={cn(
-              'bv-press inline-flex h-6 items-center justify-center gap-1 rounded px-2 text-xs font-medium whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary-500',
+              'bv-press relative inline-flex h-6 items-center justify-center gap-1 rounded px-2 text-xs font-medium whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary-500',
               // Hover previews the chosen chip, in the color that choice would take; pressing
               // settles it (scale 0.97 from bv-press). No grey pressed state.
               !on && 'text-neutral-600 hover:bg-white/70 hover:text-neutral-900 disabled:pointer-events-none disabled:opacity-40',
@@ -99,9 +129,10 @@ export function DecisionControl({
               !on && o.id === 'reject' && !danger && 'hover:bg-red-50 hover:text-red-700',
               !on && o.id === 'reject' && danger && 'hover:bg-primary-50 hover:text-primary-800',
               !on && o.id === 'approve' && waiting > 0 && 'bg-primary-50 text-primary-800 ring-1 ring-primary-200',
-              on && o.id === 'approve' && (danger ? 'bg-red-600 text-white shadow-sm hover:bg-red-700' : 'bg-primary-700 text-white shadow-sm hover:bg-primary-800'),
-              on && o.id === undefined && 'bg-white text-neutral-900 shadow-sm ring-1 ring-neutral-300',
-              on && o.id === 'reject' && (danger ? 'bg-primary-50 text-primary-800 shadow-sm ring-1 ring-primary-200' : 'bg-red-50 text-red-700 shadow-sm ring-1 ring-red-200'),
+              // Chosen: only the text changes here; the chip behind it carries the fill.
+              on && o.id === 'approve' && 'text-white',
+              on && o.id === undefined && 'text-neutral-900',
+              on && o.id === 'reject' && (danger ? 'text-primary-800' : 'text-red-700'),
             )}
           >
             {o.id === 'approve' && waiting > 0 && !on ? (
@@ -167,7 +198,7 @@ export function Flag({ tone, children, onClick }: { tone: keyof typeof NOTE_TONE
       onClick={onClick}
       className={cn(
         onClick && 'bv-press cursor-pointer hover:border-amber-400',
-        'inline-flex h-6 items-center gap-1 text-xs',
+        'bv-pop inline-flex h-6 items-center gap-1 text-xs',
         // Facts are plain text; only what needs a decision from you gets a pill.
         tone === 'slate' && 'text-neutral-600 [&_svg]:text-neutral-500',
         tone === 'red' && 'font-medium text-red-700 [&_svg]:text-red-600',

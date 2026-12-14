@@ -6,6 +6,7 @@ import { timezoneName } from '../model/format';
 import { BevelCard, BevelMark, CopyButton, GHOST, Suggestion } from './parts';
 import { ACTION, FLAG, LINE, STATUS, TAG, outOfSyncWith, savedN } from '../model/copy';
 import { bringIntoView, reveal } from './scroll';
+import { Collapse } from './Collapse';
 
 export type Outcome = 'saved' | 'rejected' | 'putBack' | 'dismissed';
 export interface HistoryEntry {
@@ -239,12 +240,12 @@ function RecordDetail({ label, children }: { label?: string; children: ReactNode
         {open ? ACTION.hide : ACTION.details}
         <ChevronDown className={cn('bv-chevron h-3.5 w-3.5', open && 'rotate-180')} aria-hidden />
       </button>
-      {open && (
-        <div className="bv-reveal mt-1.5 max-w-[45.25rem] space-y-1.5 rounded-xl border bg-white px-3 py-2 text-[13px] leading-5 text-neutral-800">
+      <Collapse open={open}>
+        <div className="mt-1.5 max-w-[45.25rem] space-y-1.5 rounded-xl border bg-white px-3 py-2 text-[13px] leading-5 text-neutral-800">
           {label && <p className="text-xs font-medium text-neutral-500">{label}:</p>}
           {children}
         </div>
-      )}
+      </Collapse>
     </>
   );
 }
@@ -309,6 +310,7 @@ function clock(d: Date) {
 function History({ entries }: { entries: HistoryEntry[] }) {
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
+  const list = useRef<HTMLDivElement>(null);
   if (entries.length < 2) return null;
   return (
     <div ref={box} className="border-t py-2 pr-4 pl-[3.75rem] text-xs text-neutral-600">
@@ -317,14 +319,15 @@ function History({ entries }: { entries: HistoryEntry[] }) {
         aria-expanded={open}
         onClick={() => {
           // Opening at the bottom of the chat: scroll just enough to show the whole list.
-          if (!open) window.setTimeout(() => reveal(box.current), 20);
+          // The list's own box already has its full height while the space for it grows.
+          if (!open) window.setTimeout(() => reveal(list.current), 20);
           setOpen((v) => !v);
         }} className={cn(GHOST, 'gap-0.5 text-primary-700 hover:text-primary-900')}>
         {open ? 'Hide history' : `History (${entries.length})`}
         <ChevronDown className={cn('bv-chevron h-3.5 w-3.5', open && 'rotate-180')} aria-hidden />
       </button>
-      {open && (
-        <ol className="bv-reveal mt-1 space-y-0.5">
+      <Collapse open={open} innerRef={list}>
+        <ol className="mt-1 space-y-0.5">
           {entries.map((h, i) => (
             <li key={i} className="flex gap-3">
               <span className="w-16 flex-shrink-0 text-neutral-500 tabular-nums">{clock(h.at)}</span>
@@ -332,7 +335,7 @@ function History({ entries }: { entries: HistoryEntry[] }) {
             </li>
           ))}
         </ol>
-      )}
+      </Collapse>
     </div>
   );
 }

@@ -16,6 +16,7 @@ import {
 } from './icons';
 import { type ReactNode, useId } from 'react';
 import { cn } from '@/lib/cn';
+import { Collapse } from './Collapse';
 import { formatDue } from '../model/format';
 import {
   type ChangeView,
@@ -133,8 +134,7 @@ export function ChangeRow(props: RowProps) {
         </div>
       </div>
 
-      {open && (
-        <div id={`${uid}-detail`} className="bv-reveal max-w-[50rem] pr-4 pb-4 pl-[3.75rem]">
+      <Collapse open={open} id={`${uid}-detail`} className="max-w-[50rem] pr-4 pb-4 pl-[3.75rem]">
           {view.clause && <Asked clause={view.clause} />}
           {view.type === 'settings' && <SettingsDetail {...props} view={view} />}
           {view.type === 'page' && <PageDetail {...props} view={view} />}
@@ -145,8 +145,7 @@ export function ChangeRow(props: RowProps) {
               label={ACTION.copy}
             />
           </div>
-        </div>
-      )}
+      </Collapse>
     </section>
   );
 }

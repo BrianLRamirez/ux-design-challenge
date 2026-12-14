@@ -72,11 +72,24 @@ Why: the person should never lose their place.
 
 ## Motion
 
-**Ease-out `cubic-bezier(0.23,1,0.32,1)`, under 300ms. Press scales to 0.97. No motion on keyboard actions. Opacity only under reduced motion.**
+**Ease-out `cubic-bezier(0.23,1,0.32,1)`, under 300ms, as CSS transitions so a second click reverses from where it is. Opacity only under reduced motion.**
 Why: motion confirms an action and never delays one.
 
 **One entrance per container, no staggered lists in the card.**
 Why: the card is read dozens of times a session, so choreography would slow it down.
+
+Each animation has one job:
+
+| What moves | How | Why |
+| --- | --- | --- |
+| Details, whole page, record, history | Height grows in 240ms, closes in 180ms, content fades in | Rows below glide instead of jumping, so you keep your place. Closing is quicker because you're done with it |
+| Chosen option's chip | Slides to the new choice in 200ms and changes color on the way | One chip moving reads as one decision changing |
+| Progress mark, flag | Settles in from 90% in 160ms when its state changes | Shows the same thing updating, without anything shifting |
+| Buttons | Scale to 0.97 on press | Confirms the press |
+| Mark tooltips | Wait 300ms the first time, then show at once along the row | No flashing on a passing cursor, no waiting once you're reading |
+| A new card | Rises 6px and fades in over 240ms | Shows where the reply came in |
+
+Nothing moves on arrow keys, and nothing staggers.
 
 ## Interaction
 

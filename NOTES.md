@@ -20,6 +20,8 @@ I designed for the instructional designer carrying out a professor's request. Th
 
 **Saving says where it went.** People in the brief kept asking "have I sent anything to Canvas?" The footer reads "Saves in Bevel. Not sent to Canvas." After saving, the card becomes a record that opens with "Saved 3 changes" and "Not in Canvas yet", and any saved change can still be edited or undone.
 
+**Motion explains what changed.** Opening a change grows its height, so the rows below glide down and nobody loses their place. Closing is quicker, because the person is done with it. The chosen option's chip slides to the new choice, so a decision reads as one thing changing. A mark or flag that changes state settles in from slightly smaller. Everything stays under 300ms and reverses mid-way on a second click. With reduced motion on, only the fades remain.
+
 **The decisions can leave Bevel.** Note for the professor copies the plan under fixed headings, open questions first. The record downloads as text with a timed history, for accreditation.
 
 ## How I checked it
@@ -34,7 +36,6 @@ I designed for the instructional designer carrying out a professor's request. Th
 - It uses more words than today's card, so rows start closed.
 - There's no "approve all". Each change gets its own press, and Save names the total.
 - Arrows move between options, and only Space, Enter or a click chooses, so nothing is deleted in passing.
-- Motion stays quiet. Presses scale to 0.97, details ease in under 300ms, and movement drops out under reduced motion.
 
 ## Data I handled on purpose
 
