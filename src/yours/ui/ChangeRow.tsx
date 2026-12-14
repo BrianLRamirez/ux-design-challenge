@@ -155,7 +155,9 @@ export function ChangeRow(props: RowProps) {
  * for a look and opens the row; slate only tells.
  */
 function RowFlags({ view, all, decisions, timezone, sourceOn, revising, onCancelRevising, open, onToggleOpen }: RowProps) {
-  const go = open ? undefined : onToggleOpen;
+  // The flags only show on a closed row, so asking always means opening it. Kept the same while
+  // the line folds away, so the flags don't swap element and flash mid-fold.
+  const go = onToggleOpen;
   const choice = decisions.choice[view.id];
   const flags: ReactNode[] = [];
   if (revising)
@@ -215,15 +217,25 @@ function RowFlags({ view, all, decisions, timezone, sourceOn, revising, onCancel
         {FLAG.partial}
       </Flag>,
     );
+  const editing = flags.some((f) => (f as { key?: string }).key === 'editing');
   // Open, the details say all of this; only the editing flag (with its Cancel) stays.
   const shown = open || choice === 'reject' ? flags.filter((f) => (f as { key?: string }).key === 'editing') : flags;
+  if (editing)
+    return (
+      <div className="mt-1 flex min-h-6 flex-wrap items-center gap-1.5">
+        {shown}
+      </div>
+    );
   // A closed row keeps its flag line even when it's empty, so choosing never moves the row's
-  // controls out from under the pointer.
-  if (shown.length === 0) return open ? null : <div className="mt-1 h-6" aria-hidden />;
+  // controls out from under the pointer. Opening folds the line away in step with the details
+  // growing, so the row never shrinks first and jolts the chat.
+  const closedLine = choice === 'reject' ? [] : flags;
   return (
-    <div className="mt-1 flex min-h-6 flex-wrap items-center gap-1.5">
-      {shown}
-    </div>
+    <Collapse open={!open} appear={false}>
+      <div className="flex min-h-6 flex-wrap items-center gap-1.5 pt-1" aria-hidden={closedLine.length === 0 || undefined}>
+        {closedLine}
+      </div>
+    </Collapse>
   );
 }
 

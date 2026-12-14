@@ -14,14 +14,17 @@ export function Collapse({
   className,
   id,
   innerRef,
+  appear = true,
 }: {
   open: boolean;
+  /** Animate in on first render if it starts open. Off for things that are simply there on load. */
+  appear?: boolean;
   children: ReactNode;
   className?: string;
   id?: string;
   innerRef?: Ref<HTMLDivElement>;
 }) {
-  const [phase, setPhase] = useState<Phase>(open ? 'opening' : 'closed');
+  const [phase, setPhase] = useState<Phase>(open ? (appear ? 'opening' : 'open') : 'closed');
   const [was, setWas] = useState(open);
   if (open !== was) {
     setWas(open);
