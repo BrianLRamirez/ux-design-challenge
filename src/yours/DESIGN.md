@@ -43,7 +43,7 @@ Every segmented control works the same way. The chosen option is a raised chip w
 
 Anything Bevel decided on its own is Bevel blue with a sparkle. That covers Bevel's pick on a date, Added by Bevel on a sentence, and the Bevel mark on the Confirmation required flag. The person learns this look once and then spots it everywhere.
 
-Removed words have a light red highlight and a 2px red strikethrough. Added words have a light green highlight. The text stays near black, so both pass 12:1 contrast, and the highlights only appear inside a sentence. People already read red as removed and green as added. The tints are pale enough that they don't compete with the red on Reject and Delete. When edits were blue, Bevel's own additions got lost among them.
+Removed words have a light red highlight and a thin dark grey strikethrough. Added words have a light green highlight. The text stays near black, so both pass 12:1 contrast, and the highlights only appear inside a sentence. People already read red as removed and green as added. The tints are pale enough that they don't compete with the red on Reject and Delete. When edits were blue, Bevel's own additions got lost among them.
 
 Each category has its own tint. Assignment is sky, Discussion is violet, Page is teal and Module is neutral. The icon tile and the chip after the title share it (a 50 background with 700 text), so they read as one label. A rejected row turns grey, and a module turns red once Delete is chosen. This lets the person tell kinds of change apart quickly, the way Bevel's own list tags them.
 

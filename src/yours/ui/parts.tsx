@@ -235,7 +235,7 @@ function Piece({ piece }: { piece: InlinePiece }) {
     return (
       // Light diff highlights, kept off Bevel blue, which marks what Bevel decided on its own.
       // Pale tints with dark text, so they never compete with Reject and Delete.
-      <del className="mr-[3px] rounded bg-red-100 px-0.5 text-red-950 decoration-red-600 decoration-2">
+      <del className="mr-[3px] rounded bg-red-100 px-0.5 text-red-950 decoration-[oklch(0.4_0_0)] decoration-[1.5px]">
         <span className="sr-only">Removed: </span>
         {piece.text}
       </del>
