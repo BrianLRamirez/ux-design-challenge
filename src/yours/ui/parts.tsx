@@ -233,15 +233,15 @@ function Piece({ piece }: { piece: InlinePiece }) {
   if (piece.type === 'same') return <span>{piece.text}</span>;
   if (piece.type === 'removed')
     return (
-      // The familiar diff colors, kept off Bevel blue, which marks what Bevel decided on its own.
-      // Rose, not the red of Reject and Delete, and only ever inside a sentence.
-      <del className="mr-[3px] text-rose-700 decoration-rose-500 decoration-[1.5px]">
+      // Light diff highlights, kept off Bevel blue, which marks what Bevel decided on its own.
+      // Pale tints with dark text, so they never compete with Reject and Delete.
+      <del className="mr-[3px] rounded bg-red-100 px-0.5 text-red-950 decoration-red-950/40 decoration-1">
         <span className="sr-only">Removed: </span>
         {piece.text}
       </del>
     );
   return (
-    <ins className="rounded bg-green-100 px-0.5 text-green-900 no-underline">
+    <ins className="rounded bg-green-100 px-0.5 text-green-950 no-underline">
       <span className="sr-only">Added: </span>
       {piece.text}
     </ins>
