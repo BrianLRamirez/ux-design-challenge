@@ -22,10 +22,10 @@ export const STATUS = {
 
 /** Row flags: the reason a change wants a look before it's opened. Amber asks, slate tells. */
 export const FLAG = {
-  guess: 'Unconfirmed guess',
+  guess: 'Confirm the date',
   added: 'Not in your request',
   outOfSync: 'Out of sync',
-  permanent: 'Permanent',
+  permanent: 'Permanent in Canvas',
   partial: 'Partly approved',
   empty: 'Nothing left to change',
   editing: 'Editing a saved change',
@@ -36,7 +36,7 @@ export const TAG = {
   requested: 'Requested',
   related: 'Related',
   added: 'Added by Bevel',
-  guess: 'Bevel’s guess',
+  guess: 'Bevel’s pick',
   confirmed: 'Confirmed',
   unchanged: 'Unchanged',
   notApplied: 'Not applied',
@@ -78,9 +78,15 @@ export const ACTION = {
   hideHistory: 'Hide history',
 } as const;
 
-/** The two templates that name another thing. */
+/** The templates that name another thing. */
 export const outOfSyncWith = (title: string) => `${FLAG.outOfSync} with ${title}`;
 export const relatedTo = (title: string) => `${TAG.related} to ${title}`;
+
+/** Where a date option falls against the date it leans on: "Same week as …", "Week before …". */
+export const weekFrom = (weeks: number, title: string) =>
+  weeks === 0
+    ? `Same week as ${title}`
+    : `${Math.abs(weeks) === 1 ? 'Week' : `${Math.abs(weeks)} weeks`} ${weeks < 0 ? 'before' : 'after'} ${title}`;
 
 /** Fixed lines that explain where things go. */
 export const LINE = {

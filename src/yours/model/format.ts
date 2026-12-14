@@ -54,6 +54,16 @@ export function describeShift(fromIso: string, toIso: string): string | null {
   return `${abs} day${abs === 1 ? '' : 's'} ${dir}`;
 }
 
+/** Calendar weeks (Monday to Sunday, in the course's time zone) from one date to another. */
+export function weeksApart(anchorIso: string, iso: string, timezone: string): number {
+  const week = (x: string) => {
+    const [y, m, d] = new Date(x).toLocaleDateString('en-CA', { timeZone: timezone }).split('-').map(Number);
+    // Day 0 is Thursday, Jan 1 1970; shifting by 3 starts each week on Monday.
+    return Math.floor((Date.UTC(y, m - 1, d) / 86_400_000 + 3) / 7);
+  };
+  return week(iso) - week(anchorIso);
+}
+
 export function plural(n: number, word: string, many = `${word}s`): string {
   return `${n} ${n === 1 ? word : many}`;
 }

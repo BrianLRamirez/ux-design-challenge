@@ -17,7 +17,7 @@ import {
 import { type ReactElement, type ReactNode, useId } from 'react';
 import { cn } from '@/lib/cn';
 import { Collapse, FadeOut } from './Collapse';
-import { formatDue } from '../model/format';
+import { formatDue, weeksApart } from '../model/format';
 import {
   type ChangeView,
   type Choice,
@@ -37,11 +37,12 @@ import {
   leavesNothing,
   staysAs,
   summarize,
+  guessAnchor,
   guessShaky,
 } from '../model/review';
 import { CopyButton, DecisionControl, Flag, GHOST, KeepToggle, Note, Suggestion } from './parts';
 import { WholePage } from './WholePage';
-import { ACTION, FLAG, LINE, TAG, outOfSyncWith, relatedTo } from '../model/copy';
+import { ACTION, FLAG, LINE, TAG, outOfSyncWith, relatedTo, weekFrom } from '../model/copy';
 
 export interface RowProps {
   view: ChangeView;
@@ -292,7 +293,10 @@ function SettingsDetail({ view, all, decisions, timezone, onKeepHunk, onPick, so
                   ) : guess ? (
                     <>
                       <span className="font-normal text-neutral-600">{s.after}</span>
-                      <span className="ml-2 text-xs font-normal text-amber-800">{TAG.guess}</span>
+                      <span className="ml-2 inline-flex items-center gap-1 text-xs font-normal text-amber-800">
+                        <Sparkles className="h-3 w-3" aria-hidden />
+                        {TAG.guess}
+                      </span>
                     </>
                   ) : (
                     s.after
@@ -364,6 +368,9 @@ function Interpretation({
   const picked = (decisions.picks[view.id]?.[note.field] as string | undefined) ?? agentValue;
   const options = [{ value: agentValue, mine: true }, ...note.alternatives.map((a) => ({ value: a.value, mine: false }))];
   const shaky = guessShaky(view, all, decisions);
+  // Each option says where it falls against the date it leans on, so the two read as two
+  // readings of the same words, not as one answer and a stray date.
+  const anchor = guessAnchor(view, all, decisions);
   return (
     <div data-check={!confirmed || !!shaky || undefined}>
       <Note
@@ -399,7 +406,7 @@ function Interpretation({
               aria-checked={confirmed && picked === o.value}
               onClick={() => onPick(note.field, o.value)}
               className={cn(
-                'bv-press flex min-h-12 flex-col justify-start rounded-lg border px-2.5 py-1.5 text-left focus-visible:outline-2 focus-visible:outline-primary-500',
+                'bv-press flex min-h-12 flex-col justify-start gap-0.5 rounded-lg border px-2.5 py-1.5 text-left focus-visible:outline-2 focus-visible:outline-primary-500',
                 confirmed && picked === o.value
                   ? 'border-neutral-300 bg-white shadow-sm ring-1 ring-neutral-300'
                   : confirmed
@@ -410,8 +417,14 @@ function Interpretation({
               <span className="flex items-center gap-1.5 text-[13px] font-medium text-neutral-900">
                 {confirmed && picked === o.value && <Check className="h-3.5 w-3.5 text-primary-700" aria-hidden />}
                 {formatDue(o.value, timezone)}
+                {o.mine && (
+                  <span className={cn('ml-auto inline-flex items-center gap-1 text-xs font-normal', confirmed ? 'text-neutral-500' : 'text-amber-800')}>
+                    <Sparkles className="h-3 w-3" aria-hidden />
+                    {TAG.guess}
+                  </span>
+                )}
               </span>
-              {o.mine && <span className="block text-xs text-neutral-600">{TAG.guess}</span>}
+              {anchor && <span className="block text-xs text-neutral-600">{weekFrom(weeksApart(anchor.due, o.value, timezone), anchor.title)}</span>}
             </button>
           ))}
         </div>
