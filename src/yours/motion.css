@@ -127,6 +127,13 @@
     box-shadow 160ms ease,
     opacity 150ms var(--bv-ease-out);
 }
+/* A hovered option's fill fades in and out on the same ease-out as the chip. */
+.bv-seg > [role='radio'] {
+  transition:
+    transform 160ms var(--bv-ease-out),
+    background-color 150ms var(--bv-ease-out),
+    color 150ms var(--bv-ease-out);
+}
 .bv-thumb[data-shown] {
   opacity: 1;
   transform: none;
@@ -252,6 +259,14 @@
   }
   .bv-chevron {
     transition: none;
+  }
+  /* The chip jumps to the new choice and only its color and opacity change. */
+  .bv-thumb {
+    transform: none;
+    transition:
+      background-color 160ms ease,
+      box-shadow 160ms ease,
+      opacity 150ms ease;
   }
   /* Heights snap; the fade stays, so it's still clear what appeared. */
   .bv-collapse,

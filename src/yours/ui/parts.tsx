@@ -105,8 +105,11 @@ export function DecisionControl({
       role="radiogroup"
       aria-label={`Decision for ${title}`}
       onKeyDown={move}
-      // One width for every row's control, so the columns line up and nothing shifts.
-      className="bv-seg grid w-[19rem] grid-cols-[1fr_5.25rem_1fr] rounded-lg border bg-muted/60 p-[3px]"
+      // One width for every row's control, so the columns line up and nothing shifts. The 4px
+      // gap keeps a hovered option's fill and the chosen chip apart: each sits inside its own
+      // slot, inset 4px from the track (3px padding + 1px border), so 4px segments nest in the
+      // 8px track.
+      className="bv-seg grid w-[19rem] grid-cols-[1fr_5.25rem_1fr] gap-1 rounded-lg border bg-muted/60 p-[3px]"
     >
       <span ref={thumb} className="bv-thumb" data-tone={lastTone} data-shown={tone ? '' : undefined} aria-hidden />
       {options.map((o, i) => {
