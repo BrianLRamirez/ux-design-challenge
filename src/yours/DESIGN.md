@@ -21,7 +21,7 @@ Why: the header is the level above the rows (what this batch is, and how far alo
 | 1 | The card, the message box | 16 | #fdfdfd, 1px neutral-300 border |
 | 2 | Panels inside a row: settings table, sentences, whole page, notes, record detail | 12 | White, 1px border-border; only an attention note gets a tint |
 | 3 | Controls: buttons, segmented controls, date choices, type icons | 8 | Muted fill or white |
-| 4 | Segments inside a control, inline marks | 4 | White chip with a thin ring |
+| 4 | Segments inside a control, inline marks, category chips | 4 | White chip with a thin ring, or the category's tint |
 
 Pills (the "waiting on you" flags) are 24px tall with a 12px radius. A segmented control's inset is 4px (3px padding plus its 1px border), so its 8px corner and the 4px segment inside stay concentric. Segments sit 4px apart in every segmented control and toggle (decision, keep or leave, whole page view), so a hovered option's fill never touches the chosen chip.
 Why: you can tell what holds what from its corners alone.
@@ -41,9 +41,12 @@ Why: the stock line icons read thin and generic next to 12 and 13px text.
 **Open details sit inside the row, in at most three blocks: what you asked, what changes, what Bevel needs from you.**
 Why: more than that reads as a wall. Reviewers counted six stacked blocks on one open row.
 
+**Date options are one line each and the same height.** Bevel's pick sits at the right of its option; nothing else is added under a date.
+Why: a second line on one option left an empty gap in the other.
+
 ## Color
 
-**One hue family (Bevel's sky `primary-*`) for everything that's normal. One attention color, amber, only for "this needs you". Red only for deletion and Reject.**
+**One hue family (Bevel's sky `primary-*`) for everything that's normal. One attention color, amber, only for "this needs you". Red only for deletion and Reject. The category tints below are the one exception.**
 Why: color should mean something. When five colors share a card, none of them stands out.
 
 **Settled facts are plain text, not pills.** Pills are only for what needs a decision.
@@ -51,6 +54,9 @@ Why: a pill asks for attention. A fact that's already true shouldn't.
 
 **Every segmented control looks the same: the chosen option is a raised chip with a thin ring, in medium weight; the rest are muted text.** Approve fills with the primary color. Reject settles in light red, and Don't delete in light sky, because keeping the module is the safe choice.
 Why: one pattern to learn. A pale chosen state didn't read as chosen.
+
+**Whatever Bevel decided on its own is Bevel blue with a sparkle: Bevel's pick on a date, Added by Bevel on a sentence, and the Bevel mark on the Confirmation required flag.**
+Why: one look for "Bevel did this", so the person learns it once.
 
 **Insertions and deletions in text use the Google Docs suggestion colors, and only inside the sentence.**
 Why: designers already read that convention.
@@ -77,7 +83,7 @@ Why: the person should never lose their place.
 
 ## Motion
 
-**Ease-out `cubic-bezier(0.23,1,0.32,1)`, under 300ms, as CSS transitions so a second click reverses from where it is. Opacity only under reduced motion.**
+**Ease-out `cubic-bezier(0.23,1,0.32,1)`, under 300ms, as CSS transitions so a second click reverses from where it is. Opacity only under reduced motion.** The one longer animation is the glint, which is decorative, plays once and never blocks anything.
 Why: motion confirms an action and never delays one.
 
 **One entrance per container, no staggered lists in the card.**
@@ -87,7 +93,7 @@ Each animation has one job:
 
 | What moves | How | Why |
 | --- | --- | --- |
-| Details, whole page, record, history | Measured height grows in 300ms on the iOS sheet curve `cubic-bezier(0.32,0.72,0,1)` and closes in 220ms. The content fades and drops 6px into place with it. A closed row's flag line folds away in step | Rows below glide instead of jumping, so you keep your place. Nothing shrinks first, so the chat never jolts. Closing is quicker because you're done with it |
+| Details, whole page, record, history | Measured height grows in 300ms on the iOS sheet curve `cubic-bezier(0.32,0.72,0,1)` and closes in 220ms. The content fades and drops 6px into place with it. A closed row's flag line folds away in step | Rows below glide down, so you keep your place. Nothing shrinks first, so the chat never jolts. Closing is quicker because you're done with it |
 | Chosen option's chip | Slides to the new choice in 200ms and changes color on the way. Approve pressed with a question still open slides there too, in a light tint, and fills once it's answered | One chip moving reads as one decision changing |
 | Progress mark, flag | Settles in from 90% in 160ms when its state changes, and a flag that no longer applies fades out in 160ms | Shows the same thing updating, without anything shifting |
 | A saved row, the whole card once everything is saved, history | Folds closed or open on the same height curve as details. Anything taller than 400px folds over 300ms on a softer ease-out, `cubic-bezier(0.25,0.46,0.45,0.94)` | A saved row leaves the card where you can see it go, and Undo brings it back the same way. The softer curve keeps the record from racing up when the whole card folds |
@@ -103,6 +109,16 @@ Nothing moves on arrow keys, and nothing staggers.
 
 **Every decision is undoable until the course goes to Canvas, and the screen always says so.**
 Why: Bevel promises "Stay in control of every change".
+
+**Approve never skips a question.** On a change with an open question, Approve replaces any earlier choice, opens the row, brings the question into view and waits in a light tint. Answering it fills Approve in.
+Why: a guess or an added sentence gets a yes from the person, never by default.
+
+**Only one option is ever chosen.** Every choice, including Approve waiting on a question, is the same sliding chip.
+
+**Arrows move focus between options; only Space, Enter or a click chooses.**
+Why: approving can confirm a guess or mark a deletion, so it shouldn't happen in passing.
+
+**Anything clickable shows the hand cursor.** Every button, option and link in the review, open or closed.
 
 ## Copy
 
