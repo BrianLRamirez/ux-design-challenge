@@ -56,8 +56,12 @@ export function DecisionControl({
   const current = options.findIndex((o) => o.id === value);
   // The chip behind the chosen option. It slides between options, so it's one element drawn
   // under the buttons rather than a background on each.
-  const chosen = options.findIndex((o) => value === o.id && (o.id !== undefined || held));
-  const tone = chosen < 0 ? undefined : chosen === 0 ? (danger ? 'delete' : 'approve') : chosen === 1 ? 'hold' : danger ? 'keep' : 'reject';
+  // Approve pressed with questions still open: the chip slides to Approve in a light tint, and
+  // fills once the questions are answered.
+  const pending = waiting > 0 && value === undefined;
+  const chosen = pending ? 0 : options.findIndex((o) => value === o.id && (o.id !== undefined || held));
+  const tone =
+    chosen < 0 ? undefined : pending ? 'waiting' : chosen === 0 ? (danger ? 'delete' : 'approve') : chosen === 1 ? 'hold' : danger ? 'keep' : 'reject';
   // Keeps its last color while it fades out, so it doesn't turn blank first.
   const [lastTone, setLastTone] = useState(tone);
   if (tone && tone !== lastTone) setLastTone(tone);
@@ -128,7 +132,7 @@ export function DecisionControl({
               // safe choice, so it stays neutral and red stays with Delete.
               !on && o.id === 'reject' && !danger && 'hover:bg-red-50 hover:text-red-700',
               !on && o.id === 'reject' && danger && 'hover:bg-primary-50 hover:text-primary-800',
-              !on && o.id === 'approve' && waiting > 0 && 'bg-primary-50 text-primary-800 ring-1 ring-primary-200',
+              !on && o.id === 'approve' && waiting > 0 && 'text-primary-800 hover:bg-transparent',
               // Chosen: only the text changes here; the chip behind it carries the fill.
               on && o.id === 'approve' && 'text-white',
               on && o.id === undefined && 'text-neutral-900',

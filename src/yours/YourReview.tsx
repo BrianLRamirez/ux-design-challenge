@@ -54,7 +54,8 @@ export function YourReview() {
   const setChoice = (id: string, c: Choice) => {
     const view = views.find((v) => v.id === id);
     if (c === 'approve' && view && openChecks(view, decisions).length > 0) {
-      setDecisions((d) => ({ ...d, armed: { ...d.armed, [id]: true } }));
+      // Waiting on the checks replaces whatever was chosen before, so only Approve shows.
+      setDecisions((d) => ({ ...d, choice: { ...d.choice, [id]: undefined }, held: { ...d.held, [id]: false }, armed: { ...d.armed, [id]: true } }));
       setOpen((s) => new Set(s).add(id));
       // The question Approve is waiting on may open below the fold: bring it up.
       window.setTimeout(() => reveal(document.querySelector(`[data-change="${id}"] [data-check]`)), 60);
@@ -261,7 +262,7 @@ export function YourReview() {
   const hasRecord = savedAt !== null && Object.keys(outcomes).length > 0;
   return (
     <AgentFrame turn={turn}>
-      <div ref={cardArea} className="flex flex-col">
+      <div ref={cardArea} className="bv-review flex flex-col">
         {/* When the last change leaves, the card folds away whole, showing what it held. The
             space under it sits inside the fold, so it closes with the card instead of after. */}
         <Collapse open={pending.length > 0} appear={false} className={cn(hasRecord && 'pb-3')}>

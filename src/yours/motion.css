@@ -1,12 +1,17 @@
 /*
  * Motion for the review, kept small and purposeful:
  * - press feedback on anything you click (scale 0.97, 160ms)
- * - details open by growing their height and close a little faster (240ms / 180ms)
+ * - details open by growing their height and close a little faster (300ms / 220ms)
  * - the chosen option's chip slides to the new choice (200ms)
  * - a mark or flag that changes settles in from 90% (160ms)
  * - new cards ease in from just below (240ms)
  * All strong ease-out, all transitions, so a quick second click retargets instead of restarting.
  */
+/* Anything you can click shows the hand. Tailwind's reset gives buttons the arrow. */
+.bv-review :is(button, [role='button'], [role='radio'], a[href], summary):not(:disabled, [aria-disabled='true']) {
+  cursor: pointer;
+}
+
 :root {
   --bv-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
 }
@@ -154,6 +159,7 @@
   background: var(--color-red-50);
   box-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 0 0 1px var(--color-red-200);
 }
+.bv-thumb[data-tone='waiting'],
 .bv-thumb[data-tone='keep'] {
   background: var(--color-primary-50);
   box-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 0 0 1px var(--color-primary-200);
