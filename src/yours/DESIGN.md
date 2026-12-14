@@ -46,7 +46,7 @@ Why: a second line on one option left an empty gap in the other.
 
 ## Color
 
-**One hue family (Bevel's sky `primary-*`) for everything that's normal. One attention color, amber, only for "this needs you". Red only for deletion and Reject. The category tints below are the one exception.**
+**One hue family (Bevel's sky `primary-*`) for everything that's normal. One attention color, amber, only for "this needs you". Red only for deletion and Reject. Text edits and the category tints below are the exceptions.**
 Why: color should mean something. When five colors share a card, none of them stands out.
 
 **Settled facts are plain text, not pills.** Pills are only for what needs a decision.
@@ -58,8 +58,8 @@ Why: one pattern to learn. A pale chosen state didn't read as chosen.
 **Whatever Bevel decided on its own is Bevel blue with a sparkle: Bevel's pick on a date, Added by Bevel on a sentence, and the Bevel mark on the Confirmation required flag.**
 Why: one look for "Bevel did this", so the person learns it once.
 
-**Edits in text are grey and black.** Removed words are neutral-500 with a strikethrough (4.7:1 on the card). Added words are near-black on a light stone highlight. Both stay inside the sentence.
-Why: in blue, the edits matched Bevel's pick and Added by Bevel, so Bevel's own additions got lost among them. Red and green would read as Reject and success, and amber, violet and teal already mean something here. Strikethrough and highlight carry the change on their own, the way a printed track-changes copy does.
+**Edits in text use the diff colors everyone knows: removed words in rose with a strikethrough (6:1 on white), added words in dark green on a light green highlight (8.2:1). Both stay inside the sentence.**
+Why: people read red-out, green-in without being taught. It's rose, not the red of Reject and Delete, and it only appears inside text, never on a control. Blue edits matched Bevel's pick and Added by Bevel, so Bevel's own additions got lost among them.
 
 **Each category has its own tint: Assignment sky, Discussion violet, Page teal, Module neutral.**
 The icon tile and the chip after the title share it (50 background, 700 text), so the two read as one
