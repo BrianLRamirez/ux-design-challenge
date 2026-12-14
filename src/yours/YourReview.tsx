@@ -102,13 +102,17 @@ export function YourReview() {
     keepOnly(changeId, hunkId);
     log(`${STATUS.saved}: ${titleOf(changeId)}`);
   };
-  const toggleOpen = (id: string) =>
+  // Details that open low in the chat scroll up with the row as it grows, so they never open
+  // out of sight.
+  const toggleOpen = (id: string) => {
+    if (!open.has(id)) window.setTimeout(() => reveal(document.querySelector(`[data-change="${id}"]`)), 20);
     setOpen((s) => {
       const next = new Set(s);
       if (next.has(id)) next.delete(id);
       else next.add(id);
       return next;
     });
+  };
 
   const save = () => {
     // Left on "Not yet" while adjusting: the saved version stands.

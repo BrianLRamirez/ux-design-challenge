@@ -86,7 +86,7 @@ Each animation has one job:
 | Chosen option's chip | Slides to the new choice in 200ms and changes color on the way | One chip moving reads as one decision changing |
 | Progress mark, flag | Settles in from 90% in 160ms when its state changes, and a flag that no longer applies fades out in 160ms | Shows the same thing updating, without anything shifting |
 | A saved row, the whole card once everything is saved, history | Folds closed or open on the same height curve as details | A saved row leaves the card where you can see it go, and Undo brings it back the same way |
-| The chat's scroll | Follows an opening row frame by frame until it settles, then stops | Whatever you opened lands fully in view |
+| The chat's scroll | Glides 300ms on the same sheet curve as the height. It grows with a row that opens low, and waits for anything folding above to finish first. Scrolling by hand stops it | Whatever you opened or saved lands fully in view, and the chat never lurches past it and back |
 | Buttons | Scale to 0.97 on press | Confirms the press |
 | Mark tooltips | Wait 300ms the first time, then show at once along the row | No flashing on a passing cursor, no waiting once you're reading |
 | A new card | Rises 6px and fades in over 240ms | Shows where the reply came in |
