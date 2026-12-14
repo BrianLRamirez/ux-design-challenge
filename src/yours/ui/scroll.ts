@@ -30,12 +30,16 @@ export function reveal(el: Element | null, gap = 16) {
 
 /** Something in the review is still opening or closing, so positions are still changing. */
 const moving = () => document.querySelector('.bv-collapse:not([data-settled])') !== null;
-/** Something above the element is folding away, so the element is still sliding up. */
+/**
+ * Something above the element is still visibly folding away, so the element is still sliding
+ * up. The last 2px of a fold don't count: the curve's long tail would only hold the scroll back.
+ */
 const folding = (el: Element) => {
   const top = el.getBoundingClientRect().top + 1;
-  return [...document.querySelectorAll('.bv-collapse:not([data-settled]):not([data-open])')].some(
-    (c) => !c.contains(el) && c.getBoundingClientRect().bottom <= top,
-  );
+  return [...document.querySelectorAll('.bv-collapse:not([data-settled]):not([data-open])')].some((c) => {
+    const box = c.getBoundingClientRect();
+    return !c.contains(el) && box.bottom <= top && box.height > 2;
+  });
 };
 
 // The iOS sheet curve the details open on, cubic-bezier(0.32, 0.72, 0, 1), so the scroll and the

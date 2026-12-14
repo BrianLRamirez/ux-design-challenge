@@ -58,6 +58,7 @@ export function Collapse({
     const to = phase === 'opening' ? inner.offsetHeight : 0;
     // From auto to px doesn't animate, so pinning the start is instant; the move to the target
     // is the transition. Mid-way, the start is simply where it is now.
+    el.toggleAttribute('data-long', phase === 'closing' && from > 400);
     el.style.height = `${from}px`;
     void el.offsetHeight;
     el.style.height = `${to}px`;

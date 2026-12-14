@@ -72,6 +72,13 @@
     opacity: 0;
   }
 }
+/* A tall block folding away, like the whole card, moves a lot of content up at once. A softer
+   ease-out over 300ms keeps what rises under it from racing up in a few frames. */
+.bv-collapse[data-long]:not([data-open]) {
+  transition:
+    height 300ms cubic-bezier(0.25, 0.46, 0.45, 0.94),
+    opacity 220ms var(--bv-ease-drawer);
+}
 /* Once open, focus rings and tooltips inside may reach past the edge again. */
 .bv-collapse[data-settled] {
   overflow: visible;
@@ -205,7 +212,8 @@
   }
   /* Heights snap; the fade stays, so it's still clear what appeared. */
   .bv-collapse,
-  .bv-collapse[data-open] {
+  .bv-collapse[data-open],
+  .bv-collapse[data-long]:not([data-open]) {
     transition: opacity 150ms ease;
   }
   .bv-collapse > .bv-collapse-inner > div,
