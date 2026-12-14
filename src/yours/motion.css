@@ -196,7 +196,44 @@
 }
 
 /* Less motion means no movement, but fades still help explain what changed. */
+/* Bevel's pick catches the light once when it shows up, and again under the pointer: one glint
+   that says this is Bevel's answer, without anything moving while you read. */
+.bv-shine {
+  background: linear-gradient(110deg, var(--color-primary-700) 40%, var(--color-primary-300) 50%, var(--color-primary-700) 60%);
+  background-size: 250% 100%;
+  background-position: 0 0;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: bv-shine 1100ms var(--bv-ease-out) 300ms both;
+}
+@media (hover: hover) and (pointer: fine) {
+  :is([role='radio'], td):hover .bv-shine {
+    animation: bv-shine-again 1100ms var(--bv-ease-out) both;
+  }
+}
+@keyframes bv-shine {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0 0;
+  }
+}
+@keyframes bv-shine-again {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0 0;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .bv-shine,
+  :is([role='radio'], td):hover .bv-shine {
+    animation: none;
+  }
   .bv-press:active:not(:disabled) {
     transform: none;
   }

@@ -39,7 +39,7 @@ import {
   summarize,
   guessShaky,
 } from '../model/review';
-import { CopyButton, DecisionControl, Flag, GHOST, KeepToggle, Note, Suggestion } from './parts';
+import { BevelMark, CopyButton, DecisionControl, Flag, GHOST, KeepToggle, Note, Suggestion } from './parts';
 import { WholePage } from './WholePage';
 import { ACTION, FLAG, LINE, TAG, outOfSyncWith, relatedTo } from '../model/copy';
 
@@ -171,27 +171,19 @@ function RowFlags({ view, all, decisions, timezone, sourceOn, revising, onCancel
         </button>
       </Flag>,
     );
-  if (view.type === 'settings' && view.interpretation && !(view.interpretation.field in (decisions.picks[view.id] ?? {})))
-    flags.push(
-      <Flag key="guess" tone="amber" onClick={go}>
-        <CalendarClock className="h-3 w-3" aria-hidden />
-        {FLAG.guess}
-      </Flag>,
-    );
-  if (view.type !== 'delete' && view.hunks.some((h) => h.provenance.kind === 'unasked' && !decisions.reviewed[h.hunk.id]))
-    flags.push(
-      <Flag key="added" tone="amber" onClick={go}>
-        <Sparkles className="h-3 w-3" aria-hidden />
-        {FLAG.added}
-      </Flag>,
-    );
+  // Whatever Bevel needs from the person (a date it guessed, a sentence nobody asked for, a value
+  // gone out of sync) shows as one flag with Bevel's mark; the details say which.
   const off = view.type === 'delete' ? [] : mismatchesFor(view, decisions, sourceOn);
-  const other = guessShaky(view, all, decisions)?.title ?? (off[0] && all.find((v) => v.id === off[0].sourceId)?.title);
-  if (other)
+  const asks =
+    (view.type === 'settings' && view.interpretation && !(view.interpretation.field in (decisions.picks[view.id] ?? {}))) ||
+    (view.type !== 'delete' && view.hunks.some((h) => h.provenance.kind === 'unasked' && !decisions.reviewed[h.hunk.id])) ||
+    !!guessShaky(view, all, decisions) ||
+    off.length > 0;
+  if (asks)
     flags.push(
-      <Flag key="sync" tone="amber" onClick={go}>
-        <AlertTriangle className="h-3 w-3" aria-hidden />
-        {outOfSyncWith(other)}
+      <Flag key="review" tone="amber" onClick={go}>
+        <BevelMark className="h-3 w-3 text-primary-700!" />
+        {FLAG.review}
       </Flag>,
     );
   if (view.type === 'delete')
@@ -292,9 +284,9 @@ function SettingsDetail({ view, all, decisions, timezone, onKeepHunk, onPick, so
                   ) : guess ? (
                     <>
                       <span className="font-normal text-neutral-600">{s.after}</span>
-                      <span className="ml-2 inline-flex items-center gap-1 text-xs font-normal text-amber-800">
+                      <span className="ml-2 inline-flex items-center gap-1 text-xs font-normal text-primary-700">
                         <Sparkles className="h-3 w-3" aria-hidden />
-                        {TAG.guess}
+                        <span className="bv-shine">{TAG.guess}</span>
                       </span>
                     </>
                   ) : (
@@ -414,9 +406,9 @@ function Interpretation({
                 {confirmed && picked === o.value && <Check className="h-3.5 w-3.5 text-primary-700" aria-hidden />}
                 {formatDue(o.value, timezone)}
                 {o.mine && (
-                  <span className={cn('ml-auto inline-flex items-center gap-1 text-xs font-normal', confirmed ? 'text-neutral-500' : 'text-amber-800')}>
+                  <span className="ml-auto inline-flex items-center gap-1 text-xs font-medium text-primary-700">
                     <Sparkles className="h-3 w-3" aria-hidden />
-                    {TAG.guess}
+                    <span className={cn(!confirmed && 'bv-shine')}>{TAG.guess}</span>
                   </span>
                 )}
               </span>

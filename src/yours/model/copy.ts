@@ -22,8 +22,8 @@ export const STATUS = {
 
 /** Row flags: the reason a change wants a look before it's opened. Amber asks, slate tells. */
 export const FLAG = {
+  review: 'Confirmation required',
   guess: 'Confirm the date',
-  added: 'Not in your request',
   outOfSync: 'Out of sync',
   permanent: 'Permanent in Canvas',
   partial: 'Partly approved',
