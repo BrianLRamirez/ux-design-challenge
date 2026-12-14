@@ -55,15 +55,18 @@ Why: one pattern to learn. A pale chosen state didn't read as chosen.
 **Insertions and deletions in text use the Google Docs suggestion colors, and only inside the sentence.**
 Why: designers already read that convention.
 
+**Each category has its own tint: Assignment sky, Discussion violet, Page teal, Module neutral.**
+The icon tile and the chip after the title share it (50 background, 700 text), so the two read as one
+label. A rejected row goes grey, and a module turns red once Delete is chosen.
+Why: the person tells the kinds of change apart at a glance, the way Bevel's own list tags them.
+
 ## Typography
 
 **Bevel's system sans. Three sizes on the card: 14 for content, 13 for summaries, 12 for meta. Weight 600 only for titles and the Save button; 500 for emphasis inside text and for chosen options.**
 Why: a clear hierarchy without a new font.
 
-**Sentence case everywhere, except the row's category.**
-Assignment, Discussion, Page or Module sits above the title in 11px semibold caps, in the icon tile's
-color. Why: it names what the icon stands for, the way Bevel's own list does. In sentence case and blue
-it read as a link next to Details; caps make it a label.
+**Sentence case everywhere, no uppercase labels.**
+Why: uppercase micro-labels read as generic dashboard chrome.
 
 ## Spacing & layout
 
@@ -111,7 +114,7 @@ a quote from the request). An engineer codes each state once and it covers any p
 | Status | Approved · Marked for deletion · Rejected · Kept · Held · Undecided · Saved · Undone · Dismissed · Editing | Mark labels, record, history, note |
 | Flag (row) | Confirmation required (with Bevel's mark, for any guess, added sentence or out-of-sync value) · Permanent in Canvas · Partly approved · Nothing left to change · Editing a saved change | Under the row summary. Amber asks and opens the row, where the details say what to confirm; slate tells; red only for Permanent in Canvas |
 | Tag | Requested · Related to *title* · Added by Bevel · Bevel's pick · Confirmed · Unchanged · Not applied · Not affected · Deleted with the module | On a value or a sentence, and in brackets in exported text |
-| Kind | Assignment · Discussion · Page · Module | Above each row title, beside its icon |
+| Kind | Assignment · Discussion · Page · Module | A chip after the row title, tinted like the row's icon tile |
 | Heading (inside details) | Confirm the date · Out of sync with *title* · Confirmed | On the note that holds the question |
 | Action | Approve · Not yet · Reject · Delete · Don't delete · Use this · Leave as is · Add it · Don't add · Update too · Leave as is too · Edit · Undo · Redo · Reopen · Cancel · Save *n* changes · Dismiss · Copy before and after · Note for the professor · Copy record · Download record · Details / Hide · History (*n*) / Hide history · Whole page | Buttons |
 | Line | Saves in Bevel. Not sent to Canvas. · Nothing to save yet · Not in Canvas yet · You asked · *n* of *n* decided · All decided | Footer, record header, request quote, progress count |

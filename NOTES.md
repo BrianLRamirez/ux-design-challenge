@@ -6,7 +6,7 @@ I designed for the instructional designer carrying out a professor's request. Th
 
 **The review stays in the chat as one card.** Today's modal covers the request the person is checking against. In the chat, the request sits right above the changes, and all four changes fit at 1280×720.
 
-**One line per change, from a fixed set of words.** A row reads "Worth: 50 points · Due: Fri, Feb 12, 11:59 PM", under its title and a category (Assignment, Discussion, Page, Module) in the icon's color, as in Bevel's current list. Every status, flag and button comes from one short list, so an engineer builds each state once and it works for any proposal. Transcript 1 showed a bare "8 changes" count confused people, so the header shows one mark per change, and each mark jumps to its row.
+**One line per change, from a fixed set of words.** A row reads "Worth: 50 points · Due: Fri, Feb 12, 11:59 PM", next to a category chip (Assignment, Discussion, Page, Module) tinted like its icon, so the kinds of change tell apart at a glance. Every status, flag and button comes from one short list, so an engineer builds each state once and it works for any proposal. Transcript 1 showed a bare "8 changes" count confused people, so the header shows one mark per change, and each mark jumps to its row.
 
 **Every change starts from the person's own words.** An open change quotes "You asked" first. Each value and sentence is tagged Requested, Related to Lab Report 1, or Added by Bevel. Nobody asked for "Email me for the link.", and the tag is how the person finds it.
 

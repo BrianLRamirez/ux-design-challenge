@@ -61,6 +61,13 @@ export interface RowProps {
 }
 
 const ICONS = { Assignment: ClipboardList, Discussion: MessagesSquare };
+/** One tint per category, from Tailwind's 50 and 700 steps, so every pair has the same contrast. */
+const KIND_TONES = {
+  assignment: 'bg-primary-50 text-primary-700',
+  discussion: 'bg-violet-50 text-violet-700',
+  page: 'bg-teal-50 text-teal-700',
+  module: 'bg-neutral-100 text-neutral-600',
+} as const;
 
 export function ChangeRow(props: RowProps) {
   const { view, decisions, timezone, open, onToggleOpen, onChoice } = props;
@@ -70,14 +77,14 @@ export function ChangeRow(props: RowProps) {
   const Icon = view.type === 'settings' ? ICONS[view.noun] : view.type === 'page' ? FileText : TrashType;
   const kindLabel =
     view.type === 'settings' ? (view.noun === 'Assignment' ? KIND.assignment : KIND.discussion) : view.type === 'page' ? KIND.page : KIND.module;
-  // The category takes the icon tile's color, so the two read as one label.
+  // Each category has its own tint, shared by its icon tile and its chip, so the two read as one
+  // label. A rejected row goes grey; a module turns red once Delete is chosen.
+  const kindKey = view.type === 'settings' ? (view.noun === 'Assignment' ? 'assignment' : 'discussion') : view.type === 'page' ? 'page' : 'module';
   const kindTone = rejected
-    ? 'text-neutral-400'
-    : isDelete
-      ? choice === 'approve'
-        ? 'text-red-600'
-        : 'text-neutral-500'
-      : 'text-primary-700';
+    ? 'bg-neutral-100 text-neutral-400'
+    : isDelete && choice === 'approve'
+      ? 'bg-red-100 text-red-600'
+      : KIND_TONES[kindKey];
   const uid = useId();
 
   return (
@@ -96,23 +103,19 @@ export function ChangeRow(props: RowProps) {
           onClick={onToggleOpen}
           className={cn(
             'bv-press flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg',
-            isDelete ? (choice === 'approve' ? 'bg-red-100 text-red-600' : 'bg-neutral-100 text-neutral-600') : 'bg-primary-50 text-primary-700',
-            rejected && 'bg-neutral-100 text-neutral-400',
+            kindTone,
           )}
         >
           <Icon className="h-5 w-5" aria-hidden />
         </button>
         <div className="min-w-0 flex-1">
-          {/* The category sits first, beside the icon, in the icon's color: the two read as one
-              label for what kind of thing this row changes. */}
-          <p className={cn('text-[11px] leading-4 font-semibold tracking-wide uppercase', kindTone)}>{kindLabel}</p>
           <button
             type="button"
             onClick={onToggleOpen}
             aria-expanded={open}
             aria-controls={`${uid}-detail`}
             aria-describedby={`${uid}-summary`}
-            className="group flex w-fit max-w-full items-baseline gap-x-2 rounded-sm text-left"
+            className="group mt-1 flex w-fit max-w-full items-baseline gap-x-2 rounded-sm py-0.5 text-left"
           >
             <span
               id={`${uid}-title`}
@@ -120,6 +123,7 @@ export function ChangeRow(props: RowProps) {
             >
               {view.type === 'delete' ? `Delete “${view.title}”` : view.title}
             </span>
+            <span className={cn('self-center rounded px-1.5 text-xs leading-5 font-medium', kindTone)}>{kindLabel}</span>
             <span className="inline-flex items-center gap-0.5 self-center text-xs text-primary-700">
               {open ? ACTION.hide : ACTION.details}
               <ChevronDown className={cn('bv-chevron h-3.5 w-3.5', open && 'rotate-180')} aria-hidden />
