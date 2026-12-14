@@ -74,6 +74,8 @@ export const ACTION = {
   changesMarked: 'Changes marked',
   studentView: 'Student view',
   hide: 'Hide',
+  history: 'History',
+  hideHistory: 'Hide history',
 } as const;
 
 /** The two templates that name another thing. */
@@ -86,8 +88,12 @@ export const LINE = {
   notInCanvas: 'Not in Canvas yet',
   nothingToSave: 'Nothing to save yet',
   noneSaved: 'No changes saved',
+  allDecided: 'All decided',
   youAsked: 'You asked',
 } as const;
 
 /** The receipt's heading: how many changes are saved in Bevel right now. */
 export const savedN = (n: number) => `${STATUS.saved} ${n} ${n === 1 ? 'change' : 'changes'}`;
+
+/** The header's progress count, beside one mark per change: "2 of 4 decided", then "All decided". */
+export const ofDecided = (of: number) => `of ${of} decided`;

@@ -20,7 +20,7 @@ I designed for the instructional designer carrying out a professor's request. Th
 
 **Saving says where it went.** People in the brief kept asking "have I sent anything to Canvas?" The footer reads "Saves in Bevel. Not sent to Canvas." After saving, the card becomes a record that opens with "Saved 3 changes" and "Not in Canvas yet", and any saved change can still be edited or undone.
 
-**Motion explains what changed.** Opening a change grows its height, so the rows below glide down and nobody loses their place. Closing is quicker, because the person is done with it. The chosen option's chip slides to the new choice, so a decision reads as one thing changing. A mark or flag that changes state settles in from slightly smaller. Nothing takes longer than 300ms, and a second click reverses it mid-way. With reduced motion on, only the fades remain.
+**Motion explains what changed.** Opening a change grows its height, so the rows below glide down and nobody loses their place. Closing is quicker, because the person is done with it. The chosen option's chip slides to the new choice, so a decision reads as one thing changing. A mark or flag that changes state settles in from slightly smaller. A saved row folds out of the card, and Undo folds it back in, so nothing disappears without the person seeing where it went. Nothing takes longer than 300ms, and a second click reverses it mid-way. With reduced motion on, only the fades remain.
 
 **The decisions can leave Bevel.** Note for the professor copies the plan under fixed headings, open questions first. The record downloads as text with a timed history, for accreditation.
 

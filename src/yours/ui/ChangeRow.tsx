@@ -14,9 +14,9 @@ import {
   Trash2,
   TrashType,
 } from './icons';
-import { type ReactNode, useId } from 'react';
+import { type ReactElement, type ReactNode, useId } from 'react';
 import { cn } from '@/lib/cn';
-import { Collapse } from './Collapse';
+import { Collapse, FadeOut } from './Collapse';
 import { formatDue } from '../model/format';
 import {
   type ChangeView,
@@ -76,7 +76,7 @@ export function ChangeRow(props: RowProps) {
     <section
       data-change={view.id}
       aria-labelledby={`${uid}-title`}
-      className={cn('scroll-mt-4 border-t transition-colors duration-200 first:border-t-0', isDelete && choice === 'approve' && 'bg-red-50/50', rejected && 'bg-neutral-50/80')}
+      className={cn('scroll-mt-4 border-t transition-colors duration-200', isDelete && choice === 'approve' && 'bg-red-50/50', rejected && 'bg-neutral-50/80')}
     >
       <div className="flex items-start gap-3 px-4 py-3">
         {/* The tile opens the row too, like the title: it's the biggest thing to aim at. Keyboard
@@ -223,7 +223,7 @@ function RowFlags({ view, all, decisions, timezone, sourceOn, revising, onCancel
   if (editing)
     return (
       <div className="mt-1 flex min-h-6 flex-wrap items-center gap-1.5">
-        {shown}
+        <FadeOut>{shown as ReactElement[]}</FadeOut>
       </div>
     );
   // A closed row keeps its flag line even when it's empty, so choosing never moves the row's
@@ -233,7 +233,7 @@ function RowFlags({ view, all, decisions, timezone, sourceOn, revising, onCancel
   return (
     <Collapse open={!open} appear={false}>
       <div className="flex min-h-6 flex-wrap items-center gap-1.5 pt-1" aria-hidden={closedLine.length === 0 || undefined}>
-        {closedLine}
+        <FadeOut>{closedLine as ReactElement[]}</FadeOut>
       </div>
     </Collapse>
   );

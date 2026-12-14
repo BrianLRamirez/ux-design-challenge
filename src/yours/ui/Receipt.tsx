@@ -311,8 +311,9 @@ function History({ entries }: { entries: HistoryEntry[] }) {
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   const list = useRef<HTMLDivElement>(null);
-  if (entries.length < 2) return null;
+  // Appears once there's more than the first save to show, folding in rather than popping.
   return (
+    <Collapse open={entries.length >= 2} appear={false}>
     <div ref={box} className="border-t py-2 pr-4 pl-[3.75rem] text-xs text-neutral-600">
       <button
         type="button"
@@ -323,7 +324,7 @@ function History({ entries }: { entries: HistoryEntry[] }) {
           if (!open) window.setTimeout(() => reveal(list.current), 20);
           setOpen((v) => !v);
         }} className={cn(GHOST, 'gap-0.5 text-primary-700 hover:text-primary-900')}>
-        {open ? 'Hide history' : `History (${entries.length})`}
+        {open ? ACTION.hideHistory : `${ACTION.history} (${entries.length})`}
         <ChevronDown className={cn('bv-chevron h-3.5 w-3.5', open && 'rotate-180')} aria-hidden />
       </button>
       <Collapse open={open} innerRef={list}>
@@ -337,6 +338,7 @@ function History({ entries }: { entries: HistoryEntry[] }) {
         </ol>
       </Collapse>
     </div>
+    </Collapse>
   );
 }
 

@@ -1,4 +1,4 @@
-import { type ReactNode, type Ref, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { type ReactElement, type ReactNode, type Ref, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { cn } from '@/lib/cn';
 
 type Phase = 'opening' | 'open' | 'closing' | 'closed';
@@ -91,4 +91,39 @@ export function Collapse({
       </div>
     </div>
   );
+}
+
+/**
+ * A row of keyed items where one that goes away fades out first (120ms) instead of blinking
+ * off. New items keep their own entrance.
+ */
+export function FadeOut({ children }: { children: ReactElement[] }) {
+  const keys = children.map((c) => String(c.key));
+  const sig = keys.join('|');
+  const [prev, setPrev] = useState(children);
+  const [prevSig, setPrevSig] = useState(sig);
+  const [gone, setGone] = useState<{ key: string; el: ReactElement; at: number }[]>([]);
+  if (sig !== prevSig) {
+    const leaving = prev.map((el, at) => ({ key: String(el.key), el, at })).filter((x) => !keys.includes(x.key));
+    setGone((g) => [...g.filter((x) => !keys.includes(x.key)), ...leaving]);
+    setPrevSig(sig);
+  }
+  if (prev !== children) setPrev(children);
+  useEffect(() => {
+    if (gone.length === 0) return;
+    const t = window.setTimeout(() => setGone([]), 160);
+    return () => window.clearTimeout(t);
+  }, [gone]);
+  const merged = [...children];
+  for (const g of gone) if (!keys.includes(g.key)) merged.splice(Math.min(g.at, merged.length), 0, g.el);
+  const leavingKeys = new Set(gone.map((g) => g.key));
+  return merged.map((el) => {
+    const key = String(el.key);
+    const leaving = leavingKeys.has(key) && !keys.includes(key);
+    return (
+      <span key={key} className="contents" data-leaving={leaving ? '' : undefined} aria-hidden={leaving || undefined}>
+        {el}
+      </span>
+    );
+  });
 }

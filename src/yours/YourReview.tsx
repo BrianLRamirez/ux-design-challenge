@@ -4,6 +4,7 @@ import { AgentFrame } from '@/frame/AgentFrame';
 import './motion.css';
 import { ACTION, FLAG, STATUS } from './model/copy';
 import { type Choice, type Decisions, buildViews, initialDecisions, leavesNothing, leftSettings, listJoin, openChecks, restoreChange, settingLeft, settle, unchangedSince } from './model/review';
+import { Collapse } from './ui/Collapse';
 import { ProposalCard } from './ui/ProposalCard';
 import { type HistoryEntry, type Outcome, Receipt } from './ui/Receipt';
 import { bringIntoView, reveal } from './ui/scroll';
@@ -248,15 +249,20 @@ export function YourReview() {
     return () => cancelAnimationFrame(id);
   }, []);
 
+  // What the card last held, so it can fold away showing it rather than an empty shell.
+  const [lastPending, setLastPending] = useState(pending);
+  if (pending.length > 0 && pending.map((v) => v.id).join() !== lastPending.map((v) => v.id).join()) setLastPending(pending);
+
   return (
     <AgentFrame turn={turn}>
       <div ref={cardArea} className="flex flex-col gap-3">
-        {pending.length > 0 && (
+        {/* When the last change leaves, the card folds away whole, showing what it held. */}
+        <Collapse open={pending.length > 0} appear={false}>
           <ProposalCard
             title={turn.workflowTitle}
             course={turn.course.title}
             timezone={tz}
-            views={pending}
+            views={pending.length > 0 ? pending : lastPending}
             all={views}
             decisions={decisions}
             open={open}
@@ -275,7 +281,7 @@ export function YourReview() {
             saved={views.filter((v) => outcomes[v.id] === 'saved' && !revising[v.id])}
             onRevise={revise}
           />
-        )}
+        </Collapse>
         {savedAt && Object.keys(outcomes).length > 0 && (
           <Receipt
             course={turn.course.title}

@@ -152,6 +152,16 @@
   box-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 0 0 1px var(--color-primary-200);
 }
 
+/* A flag that goes away fades out quickly rather than blinking off. */
+[data-leaving] > * {
+  opacity: 0 !important;
+  transform: scale(0.96);
+  pointer-events: none;
+  transition:
+    opacity 120ms var(--bv-ease-out),
+    transform 120ms var(--bv-ease-out);
+}
+
 /* A progress mark or a flag that changes settles in from just smaller, so the change reads
    as the same thing updating, without anything moving. */
 .bv-pop {
@@ -214,6 +224,9 @@
     @starting-style {
       transform: none;
     }
+  }
+  [data-leaving] > * {
+    transform: none;
   }
 }
 

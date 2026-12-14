@@ -1,10 +1,12 @@
 import { type IconType, StateApproved, StateDeleting, StateHeld, StateLeft, StateOpen, StateRejected } from './icons';
 import { cn } from '@/lib/cn';
+import { useState } from 'react';
 import { timezoneName } from '../model/format';
 import { type ChangeView, type Choice, type Decisions, guessShaky, leavesNothing, mismatchesFor, professorNote, saveLabel, tally } from '../model/review';
 import { ChangeRow } from './ChangeRow';
+import { Collapse } from './Collapse';
 import { BevelCard, BevelMark, CopyButton } from './parts';
-import { ACTION, FLAG, LINE, STATUS, outOfSyncWith } from '../model/copy';
+import { ACTION, FLAG, LINE, STATUS, ofDecided, outOfSyncWith } from '../model/copy';
 import { bringIntoView } from './scroll';
 
 interface Props {
@@ -37,6 +39,13 @@ interface Props {
 }
 
 export function ProposalCard(p: Props) {
+  // Every change this card has shown, in the agent's order, so one that leaves can fold away.
+  const ids = p.views.map((v) => v.id);
+  const [initial] = useState(() => new Set(ids));
+  const [ever, setEver] = useState(ids);
+  if (ids.some((id) => !ever.includes(id))) setEver([...ever, ...ids.filter((id) => !ever.includes(id))]);
+  const here = new Set(ids);
+  const rows = p.all.filter((v) => ever.includes(v.id));
   const t = tally(p.views.filter((v) => !p.unedited.includes(v.id)), p.decisions);
   const courseCode = p.course.split(':')[0];
   const off = p.views
@@ -72,10 +81,12 @@ export function ProposalCard(p: Props) {
         <Progress views={p.views} all={p.all} decisions={p.decisions} open={p.open} onToggleOpen={p.onToggleOpen} />
       </header>
 
-      <div>
-        {p.views.map((view) => (
+      <div className="[&>:first-child_section]:border-t-0">
+        {rows.map((view) => (
+          // A saved change folds out of the card and one brought back folds in, so the rows
+          // around it glide instead of jumping.
+          <Collapse key={view.id} open={here.has(view.id)} appear={!initial.has(view.id)}>
           <ChangeRow
-            key={view.id}
             view={view}
             all={p.all}
             decisions={p.decisions}
@@ -89,6 +100,7 @@ export function ProposalCard(p: Props) {
             revising={p.revising.includes(view.id)}
             onCancelRevising={p.onCancelRevising}
           />
+          </Collapse>
         ))}
       </div>
 
@@ -239,9 +251,9 @@ function Progress({
       </ol>
       {/* Both labels share one cell, so the marks beside them never slide. */}
       <p className="grid text-xs text-neutral-700 tabular-nums" aria-live="polite">
-        <span className={cn('col-start-1 row-start-1', decided !== views.length && 'invisible')}>All decided</span>
+        <span className={cn('col-start-1 row-start-1', decided !== views.length && 'invisible')}>{LINE.allDecided}</span>
         <span className={cn('col-start-1 row-start-1', decided === views.length && 'invisible')}>
-          <span className="font-medium text-neutral-900">{decided}</span> of {views.length} decided
+          <span className="font-medium text-neutral-900">{decided}</span> {ofDecided(views.length)}
         </span>
       </p>
     </div>

@@ -84,7 +84,9 @@ Each animation has one job:
 | --- | --- | --- |
 | Details, whole page, record, history | Measured height grows in 300ms on the iOS sheet curve `cubic-bezier(0.32,0.72,0,1)` and closes in 220ms. The content fades and drops 6px into place with it. A closed row's flag line folds away in step | Rows below glide instead of jumping, so you keep your place. Nothing shrinks first, so the chat never jolts. Closing is quicker because you're done with it |
 | Chosen option's chip | Slides to the new choice in 200ms and changes color on the way | One chip moving reads as one decision changing |
-| Progress mark, flag | Settles in from 90% in 160ms when its state changes | Shows the same thing updating, without anything shifting |
+| Progress mark, flag | Settles in from 90% in 160ms when its state changes, and a flag that no longer applies fades out in 160ms | Shows the same thing updating, without anything shifting |
+| A saved row, the whole card once everything is saved, history | Folds closed or open on the same height curve as details | A saved row leaves the card where you can see it go, and Undo brings it back the same way |
+| The chat's scroll | Follows an opening row frame by frame until it settles, then stops | Whatever you opened lands fully in view |
 | Buttons | Scale to 0.97 on press | Confirms the press |
 | Mark tooltips | Wait 300ms the first time, then show at once along the row | No flashing on a passing cursor, no waiting once you're reading |
 | A new card | Rises 6px and fades in over 240ms | Shows where the reply came in |
@@ -107,8 +109,8 @@ a quote from the request). An engineer codes each state once and it covers any p
 | Status | Approved · Marked for deletion · Rejected · Kept · Held · Undecided · Saved · Undone · Dismissed · Editing | Mark labels, record, history, note |
 | Flag (row) | Unconfirmed guess · Not in your request · Out of sync with *title* · Permanent · Partly approved · Nothing left to change · Editing a saved change | Under the row summary. Amber asks and opens the row; slate tells; red only for Permanent |
 | Tag | Requested · Related to *title* · Added by Bevel · Bevel's guess · Confirmed · Unchanged · Not applied · Not affected · Deleted with the module | On a value or a sentence, and in brackets in exported text |
-| Action | Approve · Not yet · Reject · Delete · Don't delete · Use this · Leave as is · Add it · Don't add · Update too · Leave as is too · Edit · Undo · Redo · Reopen · Cancel · Save *n* changes · Dismiss · Copy before and after · Note for the professor · Copy record · Download record · Details / Hide · Whole page | Buttons |
-| Line | Saves in Bevel. Not sent to Canvas. · Nothing to save yet · Not in Canvas yet · You asked | Footer, record header, request quote |
+| Action | Approve · Not yet · Reject · Delete · Don't delete · Use this · Leave as is · Add it · Don't add · Update too · Leave as is too · Edit · Undo · Redo · Reopen · Cancel · Save *n* changes · Dismiss · Copy before and after · Note for the professor · Copy record · Download record · Details / Hide · History (*n*) / Hide history · Whole page | Buttons |
+| Line | Saves in Bevel. Not sent to Canvas. · Nothing to save yet · Not in Canvas yet · You asked · *n* of *n* decided · All decided | Footer, record header, request quote, progress count |
 | Heading | Saved *n* changes · No changes saved | Record header, with a check when anything saved; time, Canvas state and course sit under it |
 
 **Templates, not prose.** Row summary: `Label: value · Label: value`; text changes: `n edits · n additions`.
