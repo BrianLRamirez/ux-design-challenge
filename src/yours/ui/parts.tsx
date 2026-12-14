@@ -233,13 +233,14 @@ function Piece({ piece }: { piece: InlinePiece }) {
   if (piece.type === 'same') return <span>{piece.text}</span>;
   if (piece.type === 'removed')
     return (
-      <del className="mr-[3px] text-primary-900/70 decoration-primary-800 decoration-2">
+      // Edits are ink, not a hue: Bevel blue is kept for what Bevel decided on its own.
+      <del className="mr-[3px] text-neutral-500 decoration-neutral-500 decoration-[1.5px]">
         <span className="sr-only">Removed: </span>
         {piece.text}
       </del>
     );
   return (
-    <ins className="rounded bg-primary-100 px-0.5 text-primary-900 no-underline">
+    <ins className="rounded bg-stone-200/70 px-0.5 text-neutral-950 no-underline">
       <span className="sr-only">Added: </span>
       {piece.text}
     </ins>

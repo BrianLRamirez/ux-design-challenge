@@ -58,8 +58,8 @@ Why: one pattern to learn. A pale chosen state didn't read as chosen.
 **Whatever Bevel decided on its own is Bevel blue with a sparkle: Bevel's pick on a date, Added by Bevel on a sentence, and the Bevel mark on the Confirmation required flag.**
 Why: one look for "Bevel did this", so the person learns it once.
 
-**Insertions and deletions in text use the Google Docs suggestion colors, and only inside the sentence.**
-Why: designers already read that convention.
+**Edits in text are grey and black.** Removed words are neutral-500 with a strikethrough (4.7:1 on the card). Added words are near-black on a light stone highlight. Both stay inside the sentence.
+Why: in blue, the edits matched Bevel's pick and Added by Bevel, so Bevel's own additions got lost among them. Red and green would read as Reject and success, and amber, violet and teal already mean something here. Strikethrough and highlight carry the change on their own, the way a printed track-changes copy does.
 
 **Each category has its own tint: Assignment sky, Discussion violet, Page teal, Module neutral.**
 The icon tile and the chip after the title share it (50 background, 700 text), so the two read as one

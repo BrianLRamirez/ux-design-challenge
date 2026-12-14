@@ -10,7 +10,7 @@ I designed for the instructional designer carrying out a professor's request. Th
 
 **Every change starts from the person's own words.** An open change quotes "You asked" first. Each value and sentence is tagged Requested, Related to Lab Report 1, or Added by Bevel. Nobody asked for "Email me for the link.", and the tag is how the person finds it.
 
-**Text edits look like Google Docs suggestions**, because the persona edits in Docs every day. Only changed sentences show, with the old wording struck through. Transcript 1 showed removed sentences get missed when the new page "looks fine on its own", so a removal always shows. The whole page is one click away.
+**Text edits look like Google Docs suggestions**, because the persona edits in Docs every day. Only changed sentences show, with the old wording struck through and the new wording highlighted. Both are grey, so Bevel blue only ever means something Bevel did on its own. Transcript 1 showed removed sentences get missed when the new page "looks fine on its own", so a removal always shows. The whole page is one click away.
 
 **Approve, Not yet, Reject.** Designers in the brief held items back to check with faculty, so Not yet keeps a change in the card while the rest are saved. A change starts approved only when it's exactly what was asked. A guess, an added sentence or a delete needs a look first. Pressing Approve on a change with an open question takes you to the question and approves once it's answered.
 
