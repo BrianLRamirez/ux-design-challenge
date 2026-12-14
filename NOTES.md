@@ -14,7 +14,7 @@ I designed for the instructional designer carrying out a professor's request. Th
 
 **Approve, Not yet, Reject.** Designers in the brief held items back to check with faculty, so Not yet keeps a change in the card while the rest are saved. A change starts approved only when it's exactly what was asked. A guess, an added sentence or a delete needs a look first.
 
-**Guesses are marked, with both options.** "Due that Wednesday" could mean Feb 10 or Feb 3, so the row says "Confirm the date" and offers both, with Bevel's pick marked by the same sparkle as anything Bevel added. Each date says where it falls against Lab Report 1 ("Same week as", "Week before"). If that date changes later, the lines update and the row says "Out of sync". The delete flag says "Permanent in Canvas", since a saved delete can still be undone in Bevel.
+**Guesses are marked, with both options.** "Due that Wednesday" could mean Feb 10 or Feb 3, so the row says "Confirm the date" and offers both, with Bevel's pick marked by the same sparkle as anything Bevel added. If the date it leans on changes later, the row says "Out of sync". The delete flag says "Permanent in Canvas", since a saved delete can still be undone in Bevel.
 
 **Color only where it means something.** Bevel's sky blue covers normal states. Amber means this needs you. Red is only for Delete and Reject. Don't delete is blue because keeping the module is the safe choice.
 

@@ -109,7 +109,6 @@ a quote from the request). An engineer codes each state once and it covers any p
 | Status | Approved · Marked for deletion · Rejected · Kept · Held · Undecided · Saved · Undone · Dismissed · Editing | Mark labels, record, history, note |
 | Flag (row) | Confirm the date · Not in your request · Out of sync with *title* · Permanent in Canvas · Partly approved · Nothing left to change · Editing a saved change | Under the row summary. Amber asks and opens the row; slate tells; red only for Permanent in Canvas |
 | Tag | Requested · Related to *title* · Added by Bevel · Bevel's pick · Confirmed · Unchanged · Not applied · Not affected · Deleted with the module | On a value or a sentence, and in brackets in exported text |
-| Week | Same week as *title* · Week before *title* · *n* weeks after *title* | Under each date option, against the date it leans on |
 | Action | Approve · Not yet · Reject · Delete · Don't delete · Use this · Leave as is · Add it · Don't add · Update too · Leave as is too · Edit · Undo · Redo · Reopen · Cancel · Save *n* changes · Dismiss · Copy before and after · Note for the professor · Copy record · Download record · Details / Hide · History (*n*) / Hide history · Whole page | Buttons |
 | Line | Saves in Bevel. Not sent to Canvas. · Nothing to save yet · Not in Canvas yet · You asked · *n* of *n* decided · All decided | Footer, record header, request quote, progress count |
 | Heading | Saved *n* changes · No changes saved | Record header, with a check when anything saved; time, Canvas state and course sit under it |

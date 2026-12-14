@@ -78,15 +78,9 @@ export const ACTION = {
   hideHistory: 'Hide history',
 } as const;
 
-/** The templates that name another thing. */
+/** The two templates that name another thing. */
 export const outOfSyncWith = (title: string) => `${FLAG.outOfSync} with ${title}`;
 export const relatedTo = (title: string) => `${TAG.related} to ${title}`;
-
-/** Where a date option falls against the date it leans on: "Same week as …", "Week before …". */
-export const weekFrom = (weeks: number, title: string) =>
-  weeks === 0
-    ? `Same week as ${title}`
-    : `${Math.abs(weeks) === 1 ? 'Week' : `${Math.abs(weeks)} weeks`} ${weeks < 0 ? 'before' : 'after'} ${title}`;
 
 /** Fixed lines that explain where things go. */
 export const LINE = {

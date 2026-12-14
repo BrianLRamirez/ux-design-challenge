@@ -240,21 +240,6 @@ export function guessShaky(view: ChangeView, all: ChangeView[], d: Decisions): C
   return c === 'reject' || (c === 'approve' && settingLeft(base, d, 'due_at')) ? base : undefined;
 }
 
-/**
- * The date a guess leans on, as it stands now: the other change's new date unless that change
- * is rejected or its date left as is. Undecided counts as going ahead, like the guess itself.
- */
-export function guessAnchor(view: ChangeView, all: ChangeView[], d: Decisions): { title: string; due: string } | undefined {
-  if (view.type !== 'settings' || !view.interpretation?.dependsOn) return undefined;
-  const base = all.find((v) => v.id === view.interpretation?.dependsOn);
-  if (!base || base.type !== 'settings') return undefined;
-  const f = base.change.fieldChanges.find((c) => c.field === 'due_at');
-  if (!f) return undefined;
-  const stays = d.choice[base.id] === 'reject' || settingLeft(base, d, 'due_at');
-  const due = stays ? f.from : f.to;
-  return typeof due === 'string' ? { title: base.title, due } : undefined;
-}
-
 /** One line that says what a change does, in the person's terms. */
 export function summarize(view: ChangeView, d: Decisions, timezone: string): string {
   // One template for every change: "Label: value" for settings, counts for text, items for a delete.
