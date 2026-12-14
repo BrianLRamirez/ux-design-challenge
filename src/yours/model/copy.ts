@@ -44,6 +44,14 @@ export const TAG = {
   deleted: 'Deleted with the module',
 } as const;
 
+/** What kind of thing a row changes, shown beside its icon. */
+export const KIND = {
+  assignment: 'Assignment',
+  discussion: 'Discussion',
+  page: 'Page',
+  module: 'Module',
+} as const;
+
 /** Every button label. */
 export const ACTION = {
   approve: 'Approve',

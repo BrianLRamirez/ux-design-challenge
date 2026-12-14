@@ -41,7 +41,7 @@ import {
 } from '../model/review';
 import { BevelMark, CopyButton, DecisionControl, Flag, GHOST, KeepToggle, Note, Suggestion } from './parts';
 import { WholePage } from './WholePage';
-import { ACTION, FLAG, LINE, TAG, outOfSyncWith, relatedTo } from '../model/copy';
+import { ACTION, FLAG, KIND, LINE, TAG, outOfSyncWith, relatedTo } from '../model/copy';
 
 export interface RowProps {
   view: ChangeView;
@@ -69,7 +69,15 @@ export function ChangeRow(props: RowProps) {
   const isDelete = view.type === 'delete';
   const Icon = view.type === 'settings' ? ICONS[view.noun] : view.type === 'page' ? FileText : TrashType;
   const kindLabel =
-    view.type === 'settings' ? `${view.noun} settings` : view.type === 'page' ? 'Page text' : 'Module';
+    view.type === 'settings' ? (view.noun === 'Assignment' ? KIND.assignment : KIND.discussion) : view.type === 'page' ? KIND.page : KIND.module;
+  // The category takes the icon tile's color, so the two read as one label.
+  const kindTone = rejected
+    ? 'text-neutral-400'
+    : isDelete
+      ? choice === 'approve'
+        ? 'text-red-600'
+        : 'text-neutral-500'
+      : 'text-primary-700';
   const uid = useId();
 
   return (
@@ -95,13 +103,16 @@ export function ChangeRow(props: RowProps) {
           <Icon className="h-5 w-5" aria-hidden />
         </button>
         <div className="min-w-0 flex-1">
+          {/* The category sits first, beside the icon, in the icon's color: the two read as one
+              label for what kind of thing this row changes. */}
+          <p className={cn('text-[11px] leading-4 font-semibold tracking-wide uppercase', kindTone)}>{kindLabel}</p>
           <button
             type="button"
             onClick={onToggleOpen}
             aria-expanded={open}
             aria-controls={`${uid}-detail`}
             aria-describedby={`${uid}-summary`}
-            className="group mt-1 flex w-fit max-w-full items-baseline gap-x-2 rounded-sm py-0.5 text-left"
+            className="group flex w-fit max-w-full items-baseline gap-x-2 rounded-sm text-left"
           >
             <span
               id={`${uid}-title`}
@@ -109,7 +120,6 @@ export function ChangeRow(props: RowProps) {
             >
               {view.type === 'delete' ? `Delete “${view.title}”` : view.title}
             </span>
-            <span className="text-xs text-muted-foreground">{kindLabel}</span>
             <span className="inline-flex items-center gap-0.5 self-center text-xs text-primary-700">
               {open ? ACTION.hide : ACTION.details}
               <ChevronDown className={cn('bv-chevron h-3.5 w-3.5', open && 'rotate-180')} aria-hidden />
