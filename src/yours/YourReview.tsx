@@ -1,3 +1,4 @@
+import { cn } from '@/lib/cn';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { turn } from '@/data/turn';
 import { AgentFrame } from '@/frame/AgentFrame';
@@ -257,11 +258,13 @@ export function YourReview() {
   const [lastPending, setLastPending] = useState(pending);
   if (pending.length > 0 && pending.map((v) => v.id).join() !== lastPending.map((v) => v.id).join()) setLastPending(pending);
 
+  const hasRecord = savedAt !== null && Object.keys(outcomes).length > 0;
   return (
     <AgentFrame turn={turn}>
-      <div ref={cardArea} className="flex flex-col gap-3">
-        {/* When the last change leaves, the card folds away whole, showing what it held. */}
-        <Collapse open={pending.length > 0} appear={false}>
+      <div ref={cardArea} className="flex flex-col">
+        {/* When the last change leaves, the card folds away whole, showing what it held. The
+            space under it sits inside the fold, so it closes with the card instead of after. */}
+        <Collapse open={pending.length > 0} appear={false} className={cn(hasRecord && 'pb-3')}>
           <ProposalCard
             title={turn.workflowTitle}
             course={turn.course.title}
@@ -286,7 +289,7 @@ export function YourReview() {
             onRevise={revise}
           />
         </Collapse>
-        {savedAt && Object.keys(outcomes).length > 0 && (
+        {hasRecord && (
           <Receipt
             course={turn.course.title}
             waiting={pending}
