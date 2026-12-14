@@ -82,7 +82,7 @@ Each animation has one job:
 
 | What moves | How | Why |
 | --- | --- | --- |
-| Details, whole page, record, history | Height grows in 300ms on the iOS sheet curve `cubic-bezier(0.32,0.72,0,1)` and closes in 220ms. The content fades and drops 6px into place with it. A closed row's flag line folds away in step | Rows below glide instead of jumping, so you keep your place. Nothing shrinks first, so the chat never jolts. Closing is quicker because you're done with it |
+| Details, whole page, record, history | Measured height grows in 300ms on the iOS sheet curve `cubic-bezier(0.32,0.72,0,1)` and closes in 220ms. The content fades and drops 6px into place with it. A closed row's flag line folds away in step | Rows below glide instead of jumping, so you keep your place. Nothing shrinks first, so the chat never jolts. Closing is quicker because you're done with it |
 | Chosen option's chip | Slides to the new choice in 200ms and changes color on the way | One chip moving reads as one decision changing |
 | Progress mark, flag | Settles in from 90% in 160ms when its state changes | Shows the same thing updating, without anything shifting |
 | Buttons | Scale to 0.97 on press | Confirms the press |

@@ -1,12 +1,14 @@
-import { type ReactNode, type Ref, useEffect, useState } from 'react';
+import { type ReactNode, type Ref, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { cn } from '@/lib/cn';
 
 type Phase = 'opening' | 'open' | 'closing' | 'closed';
 
+const still = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
 /**
- * Opens and closes its content by growing its height (grid rows 0fr ↔ 1fr), so the rows below
- * glide instead of jumping. Content stays mounted while it closes, then unmounts. A transition,
- * so a quick second click reverses from wherever it is.
+ * Opens and closes its content by animating its measured height, so the rows below glide
+ * instead of jumping and the content always fills the space as it grows. Content stays mounted
+ * while it closes, then unmounts. A second click mid-way starts from wherever it is.
  */
 export function Collapse({
   open,
@@ -17,12 +19,12 @@ export function Collapse({
   appear = true,
 }: {
   open: boolean;
-  /** Animate in on first render if it starts open. Off for things that are simply there on load. */
-  appear?: boolean;
   children: ReactNode;
   className?: string;
   id?: string;
   innerRef?: Ref<HTMLDivElement>;
+  /** Animate in on first render if it starts open. Off for things that are simply there on load. */
+  appear?: boolean;
 }) {
   const [phase, setPhase] = useState<Phase>(open ? (appear ? 'opening' : 'open') : 'closed');
   const [was, setWas] = useState(open);
@@ -30,29 +32,59 @@ export function Collapse({
     setWas(open);
     setPhase(open ? 'opening' : 'closing');
   }
-  const moving = phase === 'opening' || phase === 'closing';
+  const box = useRef<HTMLDivElement>(null);
+  const wrap = useRef<HTMLDivElement>(null);
+  const fresh = useRef(true);
+  const settle = () => setPhase((p) => (p === 'opening' ? 'open' : p === 'closing' ? 'closed' : p));
+
+  // Height runs from where the box is now to the content's real height (or to 0).
+  useLayoutEffect(() => {
+    const el = box.current;
+    const inner = wrap.current;
+    const mounting = fresh.current;
+    fresh.current = phase === 'closed';
+    if (!el) return;
+    if (phase === 'open') {
+      // Settled: let the height follow the content again.
+      el.style.height = '';
+      return;
+    }
+    if (!inner || (phase !== 'opening' && phase !== 'closing')) return;
+    if (still()) {
+      el.style.height = phase === 'opening' ? '' : '0px';
+      return;
+    }
+    const from = mounting ? 0 : el.getBoundingClientRect().height;
+    const to = phase === 'opening' ? inner.offsetHeight : 0;
+    // From auto to px doesn't animate, so pinning the start is instant; the move to the target
+    // is the transition. Mid-way, the start is simply where it is now.
+    el.style.height = `${from}px`;
+    void el.offsetHeight;
+    el.style.height = `${to}px`;
+  }, [phase]);
+
   // Without motion there's no transitionend to wait for; a timer also covers a skipped one.
+  const moving = phase === 'opening' || phase === 'closing';
   useEffect(() => {
     if (!moving) return;
-    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const t = window.setTimeout(() => setPhase((p) => (p === 'opening' ? 'open' : p === 'closing' ? 'closed' : p)), still ? 0 : 400);
+    const t = window.setTimeout(settle, still() ? 0 : 450);
     return () => window.clearTimeout(t);
   }, [moving]);
 
   if (phase === 'closed') return null;
   return (
     <div
+      ref={box}
       id={id}
       className="bv-collapse"
       data-open={phase === 'opening' || phase === 'open' ? '' : undefined}
       data-settled={phase === 'open' ? '' : undefined}
       inert={phase === 'closing' || undefined}
       onTransitionEnd={(e) => {
-        if (e.target !== e.currentTarget || e.propertyName !== 'grid-template-rows') return;
-        setPhase((p) => (p === 'opening' ? 'open' : p === 'closing' ? 'closed' : p));
+        if (e.target === e.currentTarget && e.propertyName === 'height') settle();
       }}
     >
-      <div>
+      <div ref={wrap} className="bv-collapse-inner">
         <div ref={innerRef} className={cn(className)}>
           {children}
         </div>

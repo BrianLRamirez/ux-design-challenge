@@ -46,57 +46,51 @@
   transition: transform 200ms var(--bv-ease-out);
 }
 
-/* Details open and close by height, so the rows below glide instead of jumping.
-   Grid rows 0fr ↔ 1fr animate to the content's real height without measuring it.
-   Height uses the iOS sheet curve: it moves at once but keeps travelling smoothly, where a
-   sharp ease-out would cover most of a tall panel in the first frames and read as a snap.
-   The content fades and drops 6px into place with the space, so the space never shows up
-   empty first. Closing is quicker: the person is done with it. */
+/* Details open and close by their measured height, so the rows below glide instead of
+   jumping and the content fills the space as it grows. Height uses the iOS sheet curve: it
+   moves at once but keeps travelling smoothly, where a sharp ease-out would cover most of a tall
+   panel in the first frames and read as a snap. The content fades and drops 6px into place with
+   the space. Closing is quicker: the person is done with it. */
 :root {
   --bv-ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
 }
 .bv-collapse {
-  display: grid;
-  grid-template-rows: 0fr;
+  overflow: hidden;
   opacity: 0;
   transition:
-    grid-template-rows 220ms var(--bv-ease-drawer),
-    opacity 140ms var(--bv-ease-out);
+    height 220ms var(--bv-ease-drawer),
+    opacity 220ms var(--bv-ease-drawer);
 }
 .bv-collapse[data-open] {
-  grid-template-rows: 1fr;
   opacity: 1;
   transition:
-    grid-template-rows 300ms var(--bv-ease-drawer),
+    height 300ms var(--bv-ease-drawer),
     opacity 200ms var(--bv-ease-out);
 }
 .bv-collapse[data-open]:not([data-settled]) {
   @starting-style {
-    grid-template-rows: 0fr;
     opacity: 0;
   }
 }
-.bv-collapse > div > div {
+/* Once open, focus rings and tooltips inside may reach past the edge again. */
+.bv-collapse[data-settled] {
+  overflow: visible;
+}
+.bv-collapse-inner {
+  display: flow-root; /* margins count in the measured height */
+}
+.bv-collapse > .bv-collapse-inner > div {
   transform: translateY(-6px);
   transition: transform 220ms var(--bv-ease-drawer);
 }
-.bv-collapse[data-open] > div > div {
+.bv-collapse[data-open] > .bv-collapse-inner > div {
   transform: none;
   transition: transform 300ms var(--bv-ease-drawer);
 }
-.bv-collapse[data-open]:not([data-settled]) > div > div {
+.bv-collapse[data-open]:not([data-settled]) > .bv-collapse-inner > div {
   @starting-style {
     transform: translateY(-6px);
   }
-}
-.bv-collapse > div {
-  display: flow-root; /* margins stay inside in both states, so the height never hops */
-  min-height: 0;
-  overflow: hidden;
-}
-/* Once open, focus rings and tooltips inside may reach past the edge again. */
-.bv-collapse[data-settled] > div {
-  overflow: visible;
 }
 
 /* The chosen option's chip slides to the new choice and takes its color on the way,
@@ -204,8 +198,8 @@
   .bv-collapse[data-open] {
     transition: opacity 150ms ease;
   }
-  .bv-collapse > div > div,
-  .bv-collapse[data-open] > div > div {
+  .bv-collapse > .bv-collapse-inner > div,
+  .bv-collapse[data-open] > .bv-collapse-inner > div {
     transform: none;
     transition: none;
   }
