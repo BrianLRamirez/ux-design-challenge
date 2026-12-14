@@ -58,7 +58,7 @@ Why: one pattern to learn. A pale chosen state didn't read as chosen.
 **Whatever Bevel decided on its own is Bevel blue with a sparkle: Bevel's pick on a date, Added by Bevel on a sentence, and the Bevel mark on the Confirmation required flag.**
 Why: one look for "Bevel did this", so the person learns it once.
 
-**Edits in text use the diff colors everyone knows: removed words in rose with a strikethrough (6:1 on white), added words in dark green on a light green highlight (8.2:1). Both stay inside the sentence.**
+**Removed words are rose with a strikethrough (6:1 on white). Added words are dark green on a light green highlight (8.2:1). Both stay inside the sentence.**
 Why: people read red-out, green-in without being taught. It's rose, not the red of Reject and Delete, and it only appears inside text, never on a control. Blue edits matched Bevel's pick and Added by Bevel, so Bevel's own additions got lost among them.
 
 **Each category has its own tint: Assignment sky, Discussion violet, Page teal, Module neutral.**
