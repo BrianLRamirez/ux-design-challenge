@@ -221,7 +221,7 @@
   animation: bv-shine 1100ms var(--bv-ease-out) 300ms both;
 }
 @media (hover: hover) and (pointer: fine) {
-  :is([role='radio'], td):hover .bv-shine {
+  li:hover .bv-shine, :is([role='radio'], td):hover .bv-shine {
     animation: bv-shine-again 1100ms var(--bv-ease-out) both;
   }
 }
@@ -244,7 +244,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .bv-shine,
-  :is([role='radio'], td):hover .bv-shine {
+  li:hover .bv-shine, :is([role='radio'], td):hover .bv-shine {
     animation: none;
   }
   .bv-press:active:not(:disabled) {

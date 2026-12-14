@@ -92,6 +92,7 @@ Each animation has one job:
 | Progress mark, flag | Settles in from 90% in 160ms when its state changes, and a flag that no longer applies fades out in 160ms | Shows the same thing updating, without anything shifting |
 | A saved row, the whole card once everything is saved, history | Folds closed or open on the same height curve as details. Anything taller than 400px folds over 300ms on a softer ease-out, `cubic-bezier(0.25,0.46,0.45,0.94)` | A saved row leaves the card where you can see it go, and Undo brings it back the same way. The softer curve keeps the record from racing up when the whole card folds |
 | The chat's scroll | Glides 300ms on the same sheet curve as the height. It grows with a row that opens low, and waits for anything folding above to finish first. Scrolling by hand stops it | Whatever you opened or saved lands fully in view, and the chat never lurches past it and back |
+| Bevel's pick, Added by Bevel | Bevel blue with a sparkle. A light glint crosses the words once, 1.1s ease-out, when they appear and again on hover, never on a loop | Marks what Bevel decided on its own, without anything moving while you read |
 | Buttons | Scale to 0.97 on press | Confirms the press |
 | Mark tooltips | Wait 300ms the first time, then show at once along the row | No flashing on a passing cursor, no waiting once you're reading |
 | A new card | Rises 6px and fades in over 240ms | Shows where the reply came in |

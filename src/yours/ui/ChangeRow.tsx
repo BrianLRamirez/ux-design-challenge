@@ -557,11 +557,12 @@ function Origin({ h, reviewed, source }: { h: HunkView; reviewed: boolean; sourc
       ? [CornerDownRight, TAG.requested, 'text-neutral-500']
       : p.kind === 'follows'
         ? [Link2, source ? relatedTo(source) : TAG.related, 'text-neutral-500']
-        : [Sparkles, TAG.added, reviewed ? 'text-neutral-500' : 'font-medium text-amber-800'];
+        : [Sparkles, TAG.added, 'font-medium text-primary-700'];
   return (
     <p className={cn('mt-1 flex items-start gap-1.5 text-xs leading-5', tone)}>
       <Icon className="mt-[3px] h-3.5 w-3.5 flex-shrink-0" aria-hidden />
-      {text}
+      {/* Bevel's own additions carry Bevel's blue and glint, like Bevel's pick, until reviewed. */}
+      {p.kind === 'unasked' && !reviewed ? <span className="bv-shine">{text}</span> : text}
     </p>
   );
 }
